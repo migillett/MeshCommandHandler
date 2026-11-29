@@ -3,6 +3,7 @@ from pydantic import BaseModel, Field
 
 class UserResponse(BaseModel):
     """Designates when we need to send a DM to a specific user"""
+
     message: str
     user_id: str
 

@@ -45,7 +45,7 @@ You can only execute commands as defined in the JSON file keys. So if someone se
 
 ## To Do / Tentative Features
 
-- Handling alerts to admins when certain criteria is met, such as node ID within set coordinate range, low battery, or high humidity
+- Handling alerts to admins when certain criteria is met, such as node ID within set coordinate range, low battery, or high humidity.
 
 ## Contributing
 

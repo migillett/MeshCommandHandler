@@ -8,4 +8,3 @@ except PackageNotFoundError:
 from .main import MeshCommandHandler
 
 __all__ = ["MeshCommandHandler", "__version__"]
-

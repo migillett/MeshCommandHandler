@@ -1,5 +1,7 @@
 import inspect
 import logging
+import subprocess
+from datetime import datetime
 from json import load
 from os import path
 
@@ -46,6 +48,16 @@ class MeshCommandHandler:
     def _is_test(self, msg: list[str]) -> bool:
         return len(msg) > 0 and msg[0] in ["test", "testing", "ping"]
 
+    def _run_subprocess(self, cmd: list[str]) -> None:
+        logger.info(f"Executing cmd: {cmd}")
+        with open(f"./{datetime.now().timestamp()}_cmd.log", "w") as log_file:
+            subprocess.Popen(
+                cmd,
+                stdout=log_file,
+                stderr=subprocess.STDOUT,
+                start_new_session=True,
+            )
+
     # def _cmd_config(self, user_id: str) -> str:
     #     """1 - !c: Current config
 
@@ -77,10 +89,7 @@ class MeshCommandHandler:
                     user_id=user_id,
                 )
             else:
-                return UserResponse(
-                    message="No coordinates defined",
-                    user_id=user_id
-                )
+                return UserResponse(message="No coordinates defined", user_id=user_id)
 
         try:
             c = msg[1].split(",")
@@ -122,8 +131,7 @@ class MeshCommandHandler:
         if cmd is None:
             return UserResponse(message="Command not found", user_id=user_id)
         else:
-            logger.info(f"Executing command: {cmd}")
-            # TODO: add subprocess run here
+            self._run_subprocess(cmd.split(" "))
             return UserResponse(message="Command executing...", user_id=user_id)
 
     def _cmd_info(self, user_id: str) -> UserResponse:
@@ -179,10 +187,8 @@ class MeshCommandHandler:
         elif self._is_test(msg):
             msg = f"Test message received: {self._rejoin_msg(msg)}"
             if hops is not None:
-                msg = f'Test message heard {hops} hops away'
-            return UserResponse(
-                user_id=sender_id, message=msg
-            )
+                msg = f"Test message heard {hops} hops away"
+            return UserResponse(user_id=sender_id, message=msg)
 
         elif not msg[0].startswith(self._prefix):
             # from here on out, ignore all messages without prefix
@@ -199,5 +205,5 @@ class MeshCommandHandler:
             case "!h":
                 return self._cmd_help(sender_id)
             case _:
-                logger.warning(f'Command not found: {msg[0]}')
+                logger.warning(f"Command not found: {msg[0]}")
                 return None

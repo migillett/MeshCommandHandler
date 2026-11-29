@@ -1,4 +1,5 @@
 import pytest
+from unittest.mock import patch
 
 from meshcommandhandler import MeshCommandHandler
 
@@ -71,19 +72,23 @@ def test_waypoints(handler: MeshCommandHandler) -> None:
 
 
 def test_commands(handler: MeshCommandHandler) -> None:
-    handler._load_commands("tests/filenothere.json")
-    assert handler._commands == {}
+    with patch.object(
+        MeshCommandHandler, "_run_subprocess", return_value="command run"
+    ) as mock_fetch:
+        handler._load_commands("tests/filenothere.json")
+        assert handler._commands == {}
 
-    handler._load_commands("tests/test_cmds.json")
-    assert handler._commands == {"cmd1": "test command", "cmd2": "test2"}
+        handler._load_commands("tests/test_cmds.json")
+        assert handler._commands == {"cmd1": "test command", "cmd2": "test2"}
 
-    resp = handler.handle("!cmd cmd1", "not admin")
-    assert resp.message == "Admin nodes not defined"
+        resp = handler.handle("!cmd cmd1", "not admin")
+        assert resp.message == "Admin nodes not defined"
 
-    handler._admins = ["admin"]
-    resp = handler.handle("!cmd cmd1", "not admin")
-    assert resp.message == "Unauthorized"
-    resp = handler.handle("!cmd list", "admin")
-    assert resp.message == "cmd1,cmd2"
-    resp = handler.handle("!cmd cmd1", "admin")
-    assert resp.message == "Command executing..."
+        handler._admins = ["admin"]
+        resp = handler.handle("!cmd cmd1", "not admin")
+        assert resp.message == "Unauthorized"
+        resp = handler.handle("!cmd list", "admin")
+        assert resp.message == "cmd1,cmd2"
+        resp = handler.handle("!cmd cmd1", "admin")
+        assert resp.message == "Command executing..."
+        mock_fetch.assert_called_once()
