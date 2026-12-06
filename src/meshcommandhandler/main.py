@@ -7,7 +7,7 @@ from os import path
 
 from meshcommandhandler import __version__
 
-from .models import Coordinates, UserResponse
+from .models import Coordinates, TelemetryType, UserResponse
 
 logger = logging.getLogger(__name__)
 
@@ -26,6 +26,9 @@ class MeshCommandHandler:
         self._monitoring = (
             monitoring_nodes if monitoring_nodes is not None else set()
         )
+        # TODO: replace telemetry_data with DB that can handle multiple nodes
+        self._telemetry_data: dict[TelemetryType, list] = {}
+        self._telemetry_limit: int = 20
         self._version = __version__
         self._url = "https://github.com/migillett/MeshCommandHandler"
         logger.info(f"Message Handler v{self._version} Initialized")
@@ -47,13 +50,18 @@ class MeshCommandHandler:
 
     def _prepare_message(self, message: str) -> list[str]:
         msg = message.strip()
-        return [w.lower() for w in msg.split(" ")]
+        return [w.lower() for w in msg.split()]
 
     def _rejoin_msg(self, message_list: list[str]) -> str:
         return " ".join(message_list).strip()
 
     def _is_test(self, msg: list[str]) -> bool:
         return len(msg) == 1 and msg[0] in ["test", "testing", "ping"]
+
+    def _prune_telemetry(self, telemetry_type: TelemetryType) -> None:
+        tel = self._telemetry_data[telemetry_type]
+        if len(tel) > self._telemetry_limit:
+            self._telemetry_data[telemetry_type] = tel[-self._telemetry_limit:]
 
     def _run_subprocess(self, cmd: list[str]) -> None:
         logger.info(f"Executing cmd: {cmd}")
@@ -65,18 +73,8 @@ class MeshCommandHandler:
                 start_new_session=True,
             )
 
-    # def _cmd_config(self, user_id: str) -> str:
-    #     """1 - !c: Current config
-
-    #     Returns the current running configuration
-    #     """
-    #     resp = UserResponse(
-    #         message="TODO", user_id=user_id
-    #     )
-    #     return resp
-
     def _cmd_waypoints(self, msg: list[str], user_id: str) -> UserResponse:
-        """2 - !w: Get/Set waypoints
+        """1 - !w: Get/Set waypoints
 
         Allows user to submit or request waypoints from the server
 
@@ -109,7 +107,7 @@ class MeshCommandHandler:
             return UserResponse(message="Invalid input", user_id=user_id)
 
     def _cmd_run_command(self, msg: list[str], user_id: str) -> UserResponse:
-        """3 - !cmd: Run CLI commands
+        """2 - !cmd: Run CLI commands
 
         Allows authenticated admin users to run pre-defined CLI commands
         """
@@ -139,7 +137,7 @@ class MeshCommandHandler:
             return UserResponse(message="Command executing...", user_id=user_id)
 
     def _cmd_monitor(self, msg: list[str], user_id: str) -> UserResponse:
-        """4 - !m: Monitor node id
+        """3 - !m: Monitor node id
 
         Tell the handler to keep an eye out for updates or messages from specific nodes.
 
@@ -230,13 +228,19 @@ class MeshCommandHandler:
         return UserResponse(user_id=user_id, message=cmd_str)
 
     def handle_telemetry(
-        self, sender_id: str, telemetry_type: str, telemetry_value: any
+        self, sender_id: str, telemetry_type: TelemetryType, telemetry_value: any
     ) -> bool:
         if sender_id in self._monitoring:
             logger.info(
                 f"Received {telemetry_type} update from {sender_id}: {telemetry_value}"
             )
-            # TODO: what do we do now?
+            if telemetry_type not in self._telemetry_data:
+                self._telemetry_data[telemetry_type] = []
+            self._telemetry_data[telemetry_type].append(telemetry_value)
+
+            # auto-prune at n values
+            self._prune_telemetry(telemetry_type)
+
             return True
         return False
 

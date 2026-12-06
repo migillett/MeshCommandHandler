@@ -3,6 +3,7 @@ from unittest.mock import patch
 import pytest
 
 from meshcommandhandler import MeshCommandHandler
+from meshcommandhandler.models import TelemetryType
 
 
 @pytest.fixture
@@ -142,8 +143,12 @@ def test_monitoring(handler: MeshCommandHandler) -> None:
 def test_handle_telemetry(handler: MeshCommandHandler) -> None:
     handler._monitoring = {"test"}
     # not monitoring, ignore
-    resp = handler.handle_telemetry("test2", "temp", 70.0)
+    resp = handler.handle_telemetry("test2", TelemetryType.TEMP, 70.0)
     assert not resp
+
     # monitoring, allow
-    resp = handler.handle_telemetry("test", "temp", 70.0)
-    assert resp
+    for _ in range(handler._telemetry_limit + 10):
+        resp = handler.handle_telemetry("test", TelemetryType.TEMP, 70.0)
+        assert resp
+    # only save the past n items
+    assert len(handler._telemetry_data[TelemetryType.TEMP]) == handler._telemetry_limit

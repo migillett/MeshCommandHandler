@@ -1,4 +1,13 @@
+from enum import StrEnum
+
 from pydantic import BaseModel, Field
+
+
+class TelemetryType(StrEnum):
+    TEMP = "temperature"
+    HUM = "humidity"
+    POS = "position"
+    BAT = "battery"
 
 
 class UserResponse(BaseModel):
