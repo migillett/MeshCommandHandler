@@ -16,15 +16,15 @@ class MeshCommandHandler:
     def __init__(
         self,
         command_prefix: str = "!",
-        admins: list[str] | None = None,
-        monitoring_nodes: list[str] | None = None,
+        admins: set | None = None,
+        monitoring_nodes: set | None = None,
         commands_json: str | None = None,
     ) -> None:
 
         self._prefix = command_prefix
-        self._admins = admins
+        self._admins = admins if admins is not None else set()
         self._monitoring = (
-            set(monitoring_nodes) if monitoring_nodes is not None else set()
+            monitoring_nodes if monitoring_nodes is not None else set()
         )
         self._version = __version__
         self._url = "https://github.com/migillett/MeshCommandHandler"
@@ -43,7 +43,7 @@ class MeshCommandHandler:
             logger.info("Unable to load commands JSON file")
 
     def _is_authorized(self, user_id: str) -> bool:
-        return self._admins is not None and user_id in self._admins
+        return user_id in self._admins
 
     def _prepare_message(self, message: str) -> list[str]:
         msg = message.strip()

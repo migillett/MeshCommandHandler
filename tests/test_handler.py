@@ -1,5 +1,6 @@
-import pytest
 from unittest.mock import patch
+
+import pytest
 
 from meshcommandhandler import MeshCommandHandler
 
@@ -104,7 +105,7 @@ def test_monitoring(handler: MeshCommandHandler) -> None:
     resp = handler.handle_message("!m", "test")
     assert resp.message == "Unauthorized"
 
-    handler._admins = ["admin"]
+    handler._admins = {"admin"}
 
     # HELP
     resp = handler.handle_message("!m", "admin")
