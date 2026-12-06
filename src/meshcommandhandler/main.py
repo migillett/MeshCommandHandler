@@ -17,11 +17,15 @@ class MeshCommandHandler:
         self,
         command_prefix: str = "!",
         admins: list[str] | None = None,
+        monitoring_nodes: list[str] | None = None,
         commands_json: str | None = None,
     ) -> None:
 
         self._prefix = command_prefix
         self._admins = admins
+        self._monitoring = (
+            set(monitoring_nodes) if monitoring_nodes is not None else set()
+        )
         self._version = __version__
         self._url = "https://github.com/migillett/MeshCommandHandler"
         logger.info(f"Message Handler v{self._version} Initialized")
@@ -38,6 +42,9 @@ class MeshCommandHandler:
         else:
             logger.info("Unable to load commands JSON file")
 
+    def _is_authorized(self, user_id: str) -> bool:
+        return self._admins is not None and user_id in self._admins
+
     def _prepare_message(self, message: str) -> list[str]:
         msg = message.strip()
         return [w.lower() for w in msg.split(" ")]
@@ -46,7 +53,7 @@ class MeshCommandHandler:
         return " ".join(message_list).strip()
 
     def _is_test(self, msg: list[str]) -> bool:
-        return len(msg) > 0 and msg[0] in ["test", "testing", "ping"]
+        return len(msg) == 1 and msg[0] in ["test", "testing", "ping"]
 
     def _run_subprocess(self, cmd: list[str]) -> None:
         logger.info(f"Executing cmd: {cmd}")
@@ -102,14 +109,11 @@ class MeshCommandHandler:
             return UserResponse(message="Invalid input", user_id=user_id)
 
     def _cmd_run_command(self, msg: list[str], user_id: str) -> UserResponse:
-        """3 - !cmd: run CLI commands
+        """3 - !cmd: Run CLI commands
 
         Allows authenticated admin users to run pre-defined CLI commands
         """
-        if self._admins is None:
-            logger.warning("Admin nodes not defined. Unable to execute CLI commands.")
-            return UserResponse(message="Admin nodes not defined", user_id=user_id)
-        elif user_id not in self._admins:
+        if not self._is_authorized(user_id=user_id):
             logger.warning(f"Unauthorized user: {user_id}")
             return UserResponse(message="Unauthorized", user_id=user_id)
         elif self._commands == {}:
@@ -133,6 +137,60 @@ class MeshCommandHandler:
         else:
             self._run_subprocess(cmd.split(" "))
             return UserResponse(message="Command executing...", user_id=user_id)
+
+    def _cmd_monitor(self, msg: list[str], user_id: str) -> UserResponse:
+        """4 - !m: Monitor node id
+
+        Tell the handler to keep an eye out for updates or messages from specific nodes.
+
+        Must be an admin to Read / Write updates.
+
+        cmds:
+        - `!m list` tell what nodes we're monitoring
+        - `!m add {node_id}` add a node to monitor
+        - `!m rm {node_id}` remove a monitoring node
+        """
+        if not self._is_authorized(user_id=user_id):
+            logger.warning(f"Unauthorized user: {user_id}")
+            return UserResponse(message="Unauthorized", user_id=user_id)
+
+        elif len(msg) < 2:
+            return UserResponse(
+                message="Available commands:\n add\n rm\n list", user_id=user_id
+            )
+
+        elif msg[1] == "list":
+            if len(self._monitoring) == 0:
+                return UserResponse(
+                    message="No monitoring nodes configured", user_id=user_id
+                )
+            return UserResponse(message="\n".join(self._monitoring), user_id=user_id)
+
+        elif len(msg[2:]) == 0:
+            return UserResponse(
+                message="Must include node ID with command", user_id=user_id
+            )
+
+        elif msg[1] == "add":
+            self._monitoring.update(msg[2:])
+            return UserResponse(
+                message=f"Now monitoring: {'\n'.join(self._monitoring)}",
+                user_id=user_id,
+            )
+
+        elif msg[1] == "rm":
+            try:
+                self._monitoring.remove(msg[2])
+                return UserResponse(
+                    message=f"No longer monitoring: {msg[2]}", user_id=user_id
+                )
+            except KeyError:
+                return UserResponse(
+                    message=f"Node not found: {msg[2]}", user_id=user_id
+                )
+        return UserResponse(
+            message=f"Command not recognized: {msg[1:]}", user_id=user_id
+        )
 
     def _cmd_info(self, user_id: str) -> UserResponse:
         """98 - !i: Pkg info
@@ -171,7 +229,18 @@ class MeshCommandHandler:
         ).strip()
         return UserResponse(user_id=user_id, message=cmd_str)
 
-    def handle(
+    def handle_telemetry(
+        self, sender_id: str, telemetry_type: str, telemetry_value: any
+    ) -> bool:
+        if sender_id in self._monitoring:
+            logger.info(
+                f"Received {telemetry_type} update from {sender_id}: {telemetry_value}"
+            )
+            # TODO: what do we do now?
+            return True
+        return False
+
+    def handle_message(
         self, text: str, sender_id: str, hops: int | None = None
     ) -> UserResponse | None:
         """Core of the Message Handler
@@ -200,6 +269,8 @@ class MeshCommandHandler:
                 return self._cmd_run_command(msg, sender_id)
             case "!w":
                 return self._cmd_waypoints(msg, sender_id)
+            case "!m":
+                return self._cmd_monitor(msg, sender_id)
             case "!i":
                 return self._cmd_info(sender_id)
             case "!h":
