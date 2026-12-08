@@ -8,6 +8,7 @@ from os import path
 from meshcommandhandler import __version__
 
 from .models import Coordinates, TelemetryType, UserResponse
+from .db import CommandDatabase
 
 logger = logging.getLogger(__name__)
 
@@ -19,21 +20,19 @@ class MeshCommandHandler:
         admins: set | None = None,
         monitoring_nodes: set | None = None,
         commands_json: str | None = None,
+        db_path: str = ":memory:",
     ) -> None:
 
         self._prefix = command_prefix
-        self._admins = admins if admins is not None else set()
-        self._monitoring = (
-            monitoring_nodes if monitoring_nodes is not None else set()
-        )
-        # TODO: replace telemetry_data with DB that can handle multiple nodes
-        self._telemetry_data: dict[TelemetryType, list] = {}
-        self._telemetry_limit: int = 20
+        self._monitoring = monitoring_nodes if monitoring_nodes is not None else set()
         self._version = __version__
         self._url = "https://github.com/migillett/MeshCommandHandler"
         logger.info(f"Message Handler v{self._version} Initialized")
 
-        self._coordinates: Coordinates | None = None
+        self.db = CommandDatabase(db_path)
+        if admins is not None:
+            [self.db.insert_admin(a) for a in admins]
+
         self._commands: dict = {}
         self._load_commands(json_path=commands_json)
 
@@ -46,7 +45,7 @@ class MeshCommandHandler:
             logger.info("Unable to load commands JSON file")
 
     def _is_authorized(self, user_id: str) -> bool:
-        return user_id in self._admins
+        return self.db.is_admin(user_id)
 
     def _prepare_message(self, message: str) -> list[str]:
         msg = message.strip()
@@ -57,11 +56,6 @@ class MeshCommandHandler:
 
     def _is_test(self, msg: list[str]) -> bool:
         return len(msg) == 1 and msg[0] in ["test", "testing", "ping"]
-
-    def _prune_telemetry(self, telemetry_type: TelemetryType) -> None:
-        tel = self._telemetry_data[telemetry_type]
-        if len(tel) > self._telemetry_limit:
-            self._telemetry_data[telemetry_type] = tel[-self._telemetry_limit:]
 
     def _run_subprocess(self, cmd: list[str]) -> None:
         logger.info(f"Executing cmd: {cmd}")
@@ -88,9 +82,11 @@ class MeshCommandHandler:
             return UserResponse(message="Invalid input", user_id=user_id)
 
         elif msg == ["!w"]:
-            if self._coordinates is not None:
+            coords = self.db.get_waypoints()
+            if len(coords) > 0:
+                # TODO: handle multiple responses
                 return UserResponse(
-                    message=self._coordinates.to_message(),
+                    message=coords[0].to_message(),
                     user_id=user_id,
                 )
             else:
@@ -98,8 +94,9 @@ class MeshCommandHandler:
 
         try:
             c = msg[1].split(",")
-            self._coordinates = Coordinates(latitude=c[0], longitude=c[1])
-            logger.info(f"Received coordinates: {self._coordinates}")
+            coords = Coordinates(latitude=float(c[0]), longitude=float(c[1]))
+            logger.info(f"Received coordinates: {coords}")
+            self.db.insert_waypoint(user_id, coords)
             return UserResponse(message="Waypoint accepted", user_id=user_id)
 
         except (ValueError, IndexError):
@@ -148,6 +145,9 @@ class MeshCommandHandler:
         - `!m add {node_id}` add a node to monitor
         - `!m rm {node_id}` remove a monitoring node
         """
+
+        # TODO: migrate to sqlite3 storage
+        
         if not self._is_authorized(user_id=user_id):
             logger.warning(f"Unauthorized user: {user_id}")
             return UserResponse(message="Unauthorized", user_id=user_id)
@@ -228,19 +228,13 @@ class MeshCommandHandler:
         return UserResponse(user_id=user_id, message=cmd_str)
 
     def handle_telemetry(
-        self, sender_id: str, telemetry_type: TelemetryType, telemetry_value: any
+        self, sender_id: str, telemetry_type: TelemetryType, telemetry_value
     ) -> bool:
         if sender_id in self._monitoring:
             logger.info(
                 f"Received {telemetry_type} update from {sender_id}: {telemetry_value}"
             )
-            if telemetry_type not in self._telemetry_data:
-                self._telemetry_data[telemetry_type] = []
-            self._telemetry_data[telemetry_type].append(telemetry_value)
-
-            # auto-prune at n values
-            self._prune_telemetry(telemetry_type)
-
+            self.db.insert_telemetry(sender_id, telemetry_type, telemetry_value)
             return True
         return False
 
@@ -252,6 +246,8 @@ class MeshCommandHandler:
         If returns UserResponse, command accepted.
         If returns None, no action required
         """
+
+        self.db.insert_message(sender_id, text, hops)
 
         msg = self._prepare_message(text)
         if len(msg) == 0:

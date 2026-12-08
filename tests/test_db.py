@@ -1,0 +1,41 @@
+from meshcommandhandler.db import CommandDatabase
+from meshcommandhandler.models import TelemetryType, Coordinates
+
+import pytest
+import sqlite3
+
+
+@pytest.fixture
+def db():
+    db = CommandDatabase()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def test_telemetry(db):
+    total_values = 10
+    for _ in range(total_values):
+        db.insert_telemetry(
+            node_id="test", telemetry_type=TelemetryType.TEMP, telemetry_value=90.0
+        )
+    values = db.get_telemetry("test", TelemetryType.TEMP)
+    assert len(values) == total_values
+
+
+def test_coords(db):
+    assert db.get_waypoints() == []
+    coords = Coordinates(latitude=1.0, longitude=2.0)
+    for _ in range(10):
+        db.insert_waypoint("test", coords)
+    coords = db.get_waypoints()
+    assert len(coords) == 10
+
+def test_admins(db):
+    db.insert_admin("test")
+    with pytest.raises(sqlite3.IntegrityError):
+        db.insert_admin("test")
+
+    assert db.is_admin("test")
+    assert not db.is_admin("not_admin")

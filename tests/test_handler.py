@@ -73,8 +73,8 @@ def test_waypoints(handler: MeshCommandHandler) -> None:
     # happy path
     resp = handler.handle_message("!w 33.74496821234,-84.38990781234", "test")
     assert resp.message == "Waypoint accepted"
-    resp = handler.handle_message("!w", "test")
     # round to 6 decimal places
+    resp = handler.handle_message("!w", "test")
     assert resp.message == "33.744968,-84.389908"
     assert resp.user_id == "test"
 
@@ -92,7 +92,7 @@ def test_commands(handler: MeshCommandHandler) -> None:
         resp = handler.handle_message("!cmd cmd1", "not admin")
         assert resp.message == "Unauthorized"
 
-        handler._admins = ["admin"]
+        handler.db.insert_admin("admin")
         resp = handler.handle_message("!cmd cmd1", "not admin")
         assert resp.message == "Unauthorized"
         resp = handler.handle_message("!cmd list", "admin")
@@ -106,7 +106,7 @@ def test_monitoring(handler: MeshCommandHandler) -> None:
     resp = handler.handle_message("!m", "test")
     assert resp.message == "Unauthorized"
 
-    handler._admins = {"admin"}
+    handler.db.insert_admin("admin")
 
     # HELP
     resp = handler.handle_message("!m", "admin")
@@ -147,8 +147,6 @@ def test_handle_telemetry(handler: MeshCommandHandler) -> None:
     assert not resp
 
     # monitoring, allow
-    for _ in range(handler._telemetry_limit + 10):
+    for _ in range(10):
         resp = handler.handle_telemetry("test", TelemetryType.TEMP, 70.0)
         assert resp
-    # only save the past n items
-    assert len(handler._telemetry_data[TelemetryType.TEMP]) == handler._telemetry_limit

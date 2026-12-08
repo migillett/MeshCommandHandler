@@ -1,0 +1,117 @@
+import logging
+import sqlite3
+
+from .models import TelemetryType, Coordinates
+
+logger = logging.getLogger(__name__)
+
+
+class CommandDatabase:
+    def __init__(self, filename: str = ":memory:") -> None:
+        self.conn = sqlite3.connect(filename)
+        self.conn.row_factory = sqlite3.Row
+        self.create_tables()
+
+    def create_tables(self) -> None:
+        self.conn.execute(
+            """CREATE TABLE IF NOT EXISTS
+            telemetry (
+                node_id TEXT,
+                telemetry_type TEXT,
+                telemetry_value REAL,
+                rx_time TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );"""
+        )
+        self.conn.execute(
+            """CREATE TABLE IF NOT EXISTS
+            waypoints (
+                node_id TEXT,
+                latitude REAL,
+                longitude REAL,
+                rx_time TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );"""
+        )
+        self.conn.execute(
+            """CREATE TABLE IF NOT EXISTS
+            messages (
+                node_id TEXT,
+                message TEXT,
+                hops INTEGER DEFAULT NULL,
+                rx_time TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );"""
+        )
+        self.conn.execute(
+            """CREATE TABLE IF NOT EXISTS
+            admin_nodes (
+                node_id TEXT NOT NULL UNIQUE
+            );"""
+        )
+        self.conn.commit()
+        logger.info("Created DB tables")
+
+    def insert_admin(self, node_id: str) -> None:
+        self.conn.execute(
+            """
+            INSERT INTO admin_nodes (node_id)
+            VALUES (?);
+            """,
+            (node_id,)
+        )
+        self.conn.commit()
+
+    def is_admin(self, node_id: str) -> bool:
+        cursor = self.conn.execute("SELECT 1 FROM admin_nodes WHERE node_id = ?", (node_id,))
+        return cursor.fetchone() is not None
+
+    def insert_telemetry(
+        self, node_id: str, telemetry_type: TelemetryType, telemetry_value
+    ) -> None:
+        self.conn.execute(
+            """
+            INSERT INTO telemetry (node_id, telemetry_type, telemetry_value)
+            VALUES (?, ?, ?);
+            """,
+            (node_id, telemetry_type.value, telemetry_value),
+        )
+        self.conn.commit()
+
+    def get_telemetry(self, node_id: str, telemetry_type: TelemetryType) -> list[dict]:
+        cursor = self.conn.execute(
+            """
+            SELECT telemetry_type, telemetry_value, rx_time
+            FROM telemetry
+            WHERE node_id = ? AND telemetry_type = ?
+            """,
+            (node_id, telemetry_type.value),
+        )
+        columns = [column[0] for column in cursor.description]
+        return [dict(zip(columns, row)) for row in cursor.fetchall()]
+
+    def insert_waypoint(self, node_id: str, coords: Coordinates) -> None:
+        self.conn.execute(
+            """
+            INSERT INTO waypoints (node_id, latitude, longitude)
+            VALUES (?, ?, ?);
+            """,
+            (node_id, coords.latitude, coords.longitude),
+        )
+        self.conn.commit()
+
+    def get_waypoints(self) -> list[Coordinates]:
+        cursor = self.conn.execute(
+            "SELECT latitude, longitude FROM waypoints ORDER BY rx_time desc;"
+        )
+        return [Coordinates(latitude=x[0], longitude=x[1]) for x in cursor.fetchall()]
+
+    def insert_message(
+        self, node_id: str, message: str, hops: int | None = None
+    ) -> None:
+        self.conn.execute(
+            "INSERT INTO messages (node_id, message, hops) VALUES (?, ?, ?);",
+            (node_id, message, hops),
+        )
+        self.conn.commit()
+
+    def close(self):
+        logger.info("Closing DB connection")
+        self.conn.close()
