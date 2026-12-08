@@ -266,15 +266,21 @@ class MeshCommandHandler:
         logger.info(f"Command received: {msg}")
         match msg[0]:
             case "!cmd":
-                return self._cmd_run_command(msg, sender_id)
+                resp = self._cmd_run_command(msg, sender_id)
             case "!w":
-                return self._cmd_waypoints(msg, sender_id)
+                resp = self._cmd_waypoints(msg, sender_id)
             case "!m":
-                return self._cmd_monitor(msg, sender_id)
+                resp = self._cmd_monitor(msg, sender_id)
             case "!i":
-                return self._cmd_info(sender_id)
+                resp = self._cmd_info(sender_id)
             case "!h":
-                return self._cmd_help(sender_id)
+                resp = self._cmd_help(sender_id)
             case _:
                 logger.warning(f"Command not found: {msg[0]}")
-                return None
+                resp = None
+
+        if resp is not None:
+            # log messages sent
+            # TODO: include message_id in insert_message() to track responses
+            self.db.insert_message('MeshCommandHandler', resp.message)
+        return resp

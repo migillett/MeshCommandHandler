@@ -19,7 +19,7 @@ class CommandDatabase:
                 node_id TEXT,
                 telemetry_type TEXT,
                 telemetry_value REAL,
-                rx_time TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                ts TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );"""
         )
         self.conn.execute(
@@ -28,7 +28,7 @@ class CommandDatabase:
                 node_id TEXT,
                 latitude REAL,
                 longitude REAL,
-                rx_time TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                ts TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );"""
         )
         self.conn.execute(
@@ -37,7 +37,7 @@ class CommandDatabase:
                 node_id TEXT,
                 message TEXT,
                 hops INTEGER DEFAULT NULL,
-                rx_time TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                ts TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );"""
         )
         self.conn.execute(
@@ -78,7 +78,7 @@ class CommandDatabase:
     def get_telemetry(self, node_id: str, telemetry_type: TelemetryType) -> list[dict]:
         cursor = self.conn.execute(
             """
-            SELECT telemetry_type, telemetry_value, rx_time
+            SELECT telemetry_type, telemetry_value, ts
             FROM telemetry
             WHERE node_id = ? AND telemetry_type = ?
             """,
@@ -99,7 +99,7 @@ class CommandDatabase:
 
     def get_waypoints(self) -> list[Coordinates]:
         cursor = self.conn.execute(
-            "SELECT latitude, longitude FROM waypoints ORDER BY rx_time desc;"
+            "SELECT latitude, longitude FROM waypoints ORDER BY ts desc;"
         )
         return [Coordinates(latitude=x[0], longitude=x[1]) for x in cursor.fetchall()]
 
