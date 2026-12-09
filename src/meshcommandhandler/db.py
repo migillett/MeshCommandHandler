@@ -82,6 +82,10 @@ class CommandDatabase:
         )
         return cursor.fetchone() is not None
 
+    def get_admins(self) -> list[str]:
+        cursor = self.conn.execute("SELECT * FROM admin_nodes;")
+        return [str(n[0]) for n in cursor.fetchall()]
+
     ### MONITORING NODES ###
     def insert_monitoring_node(self, node_id: str) -> None:
         self.conn.execute(

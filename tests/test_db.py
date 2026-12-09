@@ -40,6 +40,7 @@ def test_admins(db):
 
     assert db.is_admin("test")
     assert not db.is_admin("not_admin")
+    assert db.get_admins() == ['test']
 
 
 def test_monitoring(db):
