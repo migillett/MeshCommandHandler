@@ -24,7 +24,7 @@ def test_telemetry(db):
     assert len(values) == total_values
 
 
-def test_coords(db):
+def test_waypoints(db):
     assert db.get_waypoints() == []
     coords = Coordinates(latitude=1.0, longitude=2.0)
     for _ in range(10):
@@ -40,3 +40,14 @@ def test_admins(db):
 
     assert db.is_admin("test")
     assert not db.is_admin("not_admin")
+
+
+def test_monitoring(db):
+    db.insert_monitoring_node("test")
+    with pytest.raises(sqlite3.IntegrityError):
+        db.insert_monitoring_node("test")
+    assert db.is_monitoring_node("test")
+    assert not db.is_monitoring_node("not_monitoring")
+    assert "test" in db.get_monitoring_nodes()
+    db.remove_monitoring_node('test')
+    assert "test" not in db.get_monitoring_nodes()
