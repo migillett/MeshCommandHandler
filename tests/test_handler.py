@@ -139,7 +139,7 @@ def test_monitoring(handler: MeshCommandHandler) -> None:
 
 
 def test_handle_telemetry(handler: MeshCommandHandler) -> None:
-    handler._monitoring = {"test"}
+    handler.db.insert_monitoring_node("test")
     # not monitoring, ignore
     resp = handler.handle_telemetry("test2", TelemetryType.TEMP, 70.0)
     assert not resp

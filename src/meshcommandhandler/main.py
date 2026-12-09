@@ -231,7 +231,7 @@ class MeshCommandHandler:
     def handle_telemetry(
         self, sender_id: str, telemetry_type: TelemetryType, telemetry_value
     ) -> bool:
-        if sender_id in self._monitoring:
+        if self.db.is_monitoring_node(sender_id):
             logger.info(
                 f"Received {telemetry_type} update from {sender_id}: {telemetry_value}"
             )
