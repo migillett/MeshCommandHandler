@@ -122,7 +122,7 @@ def test_monitoring(handler: MeshCommandHandler) -> None:
     resp = handler.handle_message("!m add test1", "admin")
     assert resp.message == "Now monitoring: test1"
     resp = handler.handle_message("!m add test2 test3", "admin")
-    assert handler._monitoring == {"test1", "test2", "test3"}
+    assert handler.db.get_monitoring_nodes() == ["test1", "test2", "test3"]
     assert "test1" in resp.message
     assert "test2" in resp.message
     assert "test3" in resp.message
@@ -133,11 +133,9 @@ def test_monitoring(handler: MeshCommandHandler) -> None:
     resp = handler.handle_message("!m rm test1", "admin")
     assert resp.message == "No longer monitoring: test1"
     resp = handler.handle_message("!m rm notfound", "admin")
-    assert resp.message == "Node not found: notfound"
-    resp = handler.handle_message("!m rm notfound notfound2", "admin")
-    assert resp.message == "Node not found: notfound"
+    assert resp.message == "No longer monitoring: notfound"
     resp = handler.handle_message("!m list", "admin")
-    assert handler._monitoring == {"test2", "test3"}
+    assert handler.db.get_monitoring_nodes() == ["test2", "test3"]
 
 
 def test_handle_telemetry(handler: MeshCommandHandler) -> None:

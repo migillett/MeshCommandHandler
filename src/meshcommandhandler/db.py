@@ -46,6 +46,12 @@ class CommandDatabase:
                 node_id TEXT NOT NULL UNIQUE
             );"""
         )
+        self.conn.execute(
+            """CREATE TABLE IF NOT EXISTS
+            monitoring_nodes (
+                node_id TEXT NOT NULL UNIQUE
+            );"""
+        )
         self.conn.commit()
         logger.info("Created DB tables")
 
@@ -62,6 +68,28 @@ class CommandDatabase:
     def is_admin(self, node_id: str) -> bool:
         cursor = self.conn.execute("SELECT 1 FROM admin_nodes WHERE node_id = ?", (node_id,))
         return cursor.fetchone() is not None
+
+    def insert_monitoring_node(self, node_id: str) -> None:
+        self.conn.execute(
+            """
+            INSERT INTO monitoring_nodes (node_id)
+            VALUES (?);
+            """,
+            (node_id,)
+        )
+        self.conn.commit()
+
+    def is_monitoring_node(self, node_id: str) -> bool:
+        cursor = self.conn.execute("SELECT 1 FROM monitoring_nodes WHERE node_id = ?;", (node_id,))
+        return cursor.fetchone() is not None
+
+    def get_monitoring_nodes(self) -> list[str]:
+        cursor = self.conn.execute("SELECT * FROM monitoring_nodes;")
+        return [str(n[0]) for n in cursor.fetchall()]
+
+    def remove_monitoring_node(self, node_id: str) -> None:
+        self.conn.execute("DELETE FROM monitoring_nodes WHERE node_id = ?", (node_id,))
+        self.conn.commit()
 
     def insert_telemetry(
         self, node_id: str, telemetry_type: TelemetryType, telemetry_value

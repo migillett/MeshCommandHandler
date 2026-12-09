@@ -24,7 +24,6 @@ class MeshCommandHandler:
     ) -> None:
 
         self._prefix = command_prefix
-        self._monitoring = monitoring_nodes if monitoring_nodes is not None else set()
         self._version = __version__
         self._url = "https://github.com/migillett/MeshCommandHandler"
         logger.info(f"Message Handler v{self._version} Initialized")
@@ -32,6 +31,9 @@ class MeshCommandHandler:
         self.db = CommandDatabase(db_path)
         if admins is not None:
             [self.db.insert_admin(a) for a in admins]
+
+        if monitoring_nodes is not None:
+            [self.db.insert_monitoring_node(m) for m in monitoring_nodes]
 
         self._commands: dict = {}
         self._load_commands(json_path=commands_json)
@@ -158,11 +160,12 @@ class MeshCommandHandler:
             )
 
         elif msg[1] == "list":
-            if len(self._monitoring) == 0:
+            monitoring = self.db.get_monitoring_nodes()
+            if len(monitoring) == 0:
                 return UserResponse(
                     message="No monitoring nodes configured", user_id=user_id
                 )
-            return UserResponse(message="\n".join(self._monitoring), user_id=user_id)
+            return UserResponse(message="\n".join(monitoring), user_id=user_id)
 
         elif len(msg[2:]) == 0:
             return UserResponse(
@@ -170,22 +173,20 @@ class MeshCommandHandler:
             )
 
         elif msg[1] == "add":
-            self._monitoring.update(msg[2:])
+            for n in msg[2:]:
+                self.db.insert_monitoring_node(n)
+            monitoring = self.db.get_monitoring_nodes()
             return UserResponse(
-                message=f"Now monitoring: {'\n'.join(self._monitoring)}",
+                message=f"Now monitoring: {'\n'.join(monitoring)}",
                 user_id=user_id,
             )
 
         elif msg[1] == "rm":
-            try:
-                self._monitoring.remove(msg[2])
-                return UserResponse(
-                    message=f"No longer monitoring: {msg[2]}", user_id=user_id
-                )
-            except KeyError:
-                return UserResponse(
-                    message=f"Node not found: {msg[2]}", user_id=user_id
-                )
+            self.db.remove_monitoring_node(msg[2])
+            return UserResponse(
+                message=f"No longer monitoring: {msg[2]}", user_id=user_id
+            )
+        
         return UserResponse(
             message=f"Command not recognized: {msg[1:]}", user_id=user_id
         )
