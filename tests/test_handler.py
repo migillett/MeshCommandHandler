@@ -14,12 +14,12 @@ def handler() -> MeshCommandHandler:
 def test_info(handler: MeshCommandHandler) -> None:
     # commands should have spaces stripped, check both
     for m in ["!i", " !i ", "!I"]:
-        response = handler.handle_message(m, sender_id="test")
+        response = handler.handle_message(m, sender_id="test", message_id="id")
         assert response is not None
 
 
 def test_help(handler: MeshCommandHandler) -> None:
-    response = handler.handle_message("!h", sender_id="test")
+    response = handler.handle_message("!h", sender_id="test", message_id="id")
     assert (
         response.message
         == """!w: Get/Set waypoints
@@ -32,49 +32,49 @@ def test_help(handler: MeshCommandHandler) -> None:
 
 def test_no_command(handler: MeshCommandHandler) -> None:
     # Bad command that has no response
-    response = handler.handle_message("!hello", sender_id="test")
+    response = handler.handle_message("!hello", sender_id="test", message_id="id")
     assert response is None
 
 
 def test_test_message(handler: MeshCommandHandler) -> None:
     msg = "test"
-    resp = handler.handle_message(msg, sender_id="test ")
+    resp = handler.handle_message(msg, sender_id="test ", message_id="id")
     assert resp.message == "Test message received: test"
-    resp = handler.handle_message(msg, sender_id="test ", hops=6)
+    resp = handler.handle_message(msg, sender_id="test ", message_id="id", hops=6)
     assert resp.message == "Test message heard 6 hops away"
 
     # reply only if len(msg) == 1
     msg = "test message"
-    resp = handler.handle_message(msg, sender_id="test ")
+    resp = handler.handle_message(msg, sender_id="test ", message_id="id")
     assert resp is None
 
 
 def test_waypoints(handler: MeshCommandHandler) -> None:
     # invalid input. must be 0.0,0.0
-    resp = handler.handle_message("!w 0.000, 0.000", "test")
+    resp = handler.handle_message("!w 0.000, 0.000", "test", "id")
     assert resp.message == "Invalid input"
 
     # not a float
-    resp = handler.handle_message("!w 33.7449682,notafloat", "test")
+    resp = handler.handle_message("!w 33.7449682,notafloat", "test", "id")
     assert resp.message == "Invalid input"
 
     # out of bounds
-    resp = handler.handle_message("!w 100.00,-200.00", "test")
+    resp = handler.handle_message("!w 100.00,-200.00", "test", "id")
     assert resp.message == "Invalid input"
 
     # not defined yet
-    resp = handler.handle_message("!w", "test")
+    resp = handler.handle_message("!w", "test", "id")
     assert resp.message == "No coordinates defined"
 
     # missing ','
-    resp = handler.handle_message("!w 33.7449682", "test")
+    resp = handler.handle_message("!w 33.7449682", "test", "id")
     assert resp.message == "Invalid input"
 
     # happy path
-    resp = handler.handle_message("!w 33.74496821234,-84.38990781234", "test")
+    resp = handler.handle_message("!w 33.74496821234,-84.38990781234", "test", "id")
     assert resp.message == "Waypoint accepted"
     # round to 6 decimal places
-    resp = handler.handle_message("!w", "test")
+    resp = handler.handle_message("!w", "test", "id")
     assert resp.message == "33.744968,-84.389908"
     assert resp.user_id == "test"
 
@@ -89,52 +89,52 @@ def test_commands(handler: MeshCommandHandler) -> None:
         handler._load_commands("tests/test_cmds.json")
         assert handler._commands == {"cmd1": "test command", "cmd2": "test2"}
 
-        resp = handler.handle_message("!cmd cmd1", "not admin")
+        resp = handler.handle_message("!cmd cmd1", "not admin", "id")
         assert resp.message == "Unauthorized"
 
         handler.db.insert_admin("admin")
-        resp = handler.handle_message("!cmd cmd1", "not admin")
+        resp = handler.handle_message("!cmd cmd1", "not admin", "id")
         assert resp.message == "Unauthorized"
-        resp = handler.handle_message("!cmd list", "admin")
+        resp = handler.handle_message("!cmd list", "admin", "id")
         assert resp.message == "cmd1,cmd2"
-        resp = handler.handle_message("!cmd cmd1", "admin")
+        resp = handler.handle_message("!cmd cmd1", "admin", "id")
         assert resp.message == "Command executing..."
         mock_fetch.assert_called_once()
 
 
 def test_monitoring(handler: MeshCommandHandler) -> None:
-    resp = handler.handle_message("!m", "test")
+    resp = handler.handle_message("!m", "test", "id")
     assert resp.message == "Unauthorized"
 
     handler.db.insert_admin("admin")
 
     # HELP
-    resp = handler.handle_message("!m", "admin")
+    resp = handler.handle_message("!m", "admin", "id")
     assert resp.message.startswith("Available commands:\n")
 
     # LIST
-    resp = handler.handle_message("!m list", "admin")
+    resp = handler.handle_message("!m list", "admin", "id")
     assert resp.message == "No monitoring nodes configured"
 
     # ADD
-    resp = handler.handle_message("!m add", "admin")
+    resp = handler.handle_message("!m add", "admin", "id")
     assert resp.message == "Must include node ID with command"
-    resp = handler.handle_message("!m add test1", "admin")
+    resp = handler.handle_message("!m add test1", "admin", "id")
     assert resp.message == "Now monitoring: test1"
-    resp = handler.handle_message("!m add test2 test3", "admin")
+    resp = handler.handle_message("!m add test2 test3", "admin", "id")
     assert handler.db.get_monitoring_nodes() == ["test1", "test2", "test3"]
     assert "test1" in resp.message
     assert "test2" in resp.message
     assert "test3" in resp.message
 
     # REMOVE
-    resp = handler.handle_message("!m rm", "admin")
+    resp = handler.handle_message("!m rm", "admin", "id")
     assert resp.message == "Must include node ID with command"
-    resp = handler.handle_message("!m rm test1", "admin")
+    resp = handler.handle_message("!m rm test1", "admin", "id")
     assert resp.message == "No longer monitoring: test1"
-    resp = handler.handle_message("!m rm notfound", "admin")
+    resp = handler.handle_message("!m rm notfound", "admin", "id")
     assert resp.message == "No longer monitoring: notfound"
-    resp = handler.handle_message("!m list", "admin")
+    resp = handler.handle_message("!m list", "admin", "id")
     assert handler.db.get_monitoring_nodes() == ["test2", "test3"]
 
 

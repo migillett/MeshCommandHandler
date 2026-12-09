@@ -240,7 +240,7 @@ class MeshCommandHandler:
         return False
 
     def handle_message(
-        self, text: str, sender_id: str, hops: int | None = None
+        self, text: str, sender_id: str, message_id: str, hops: int | None = None
     ) -> UserResponse | None:
         """Core of the Message Handler
 
@@ -248,7 +248,7 @@ class MeshCommandHandler:
         If returns None, no action required
         """
 
-        self.db.insert_message(sender_id, text, hops)
+        self.db.insert_rx_message(sender_id, message_id, text, hops)
 
         msg = self._prepare_message(text)
         if len(msg) == 0:
@@ -282,6 +282,9 @@ class MeshCommandHandler:
 
         if resp is not None:
             # log messages sent
-            # TODO: include message_id in insert_message() to track responses
-            self.db.insert_message("MeshCommandHandler", resp.message)
+            self.db.insert_tx_message(
+                recipient_id=resp.user_id,
+                reply_message_id=message_id,
+                message=resp.message,
+            )
         return resp

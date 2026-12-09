@@ -33,10 +33,20 @@ class CommandDatabase:
         )
         self.conn.execute(
             """CREATE TABLE IF NOT EXISTS
-            messages (
+            rx_messages (
                 node_id TEXT,
+                message_id TEXT,
                 message TEXT,
                 hops INTEGER DEFAULT NULL,
+                ts TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+            );"""
+        )
+        self.conn.execute(
+            """CREATE TABLE IF NOT EXISTS
+            tx_messages (
+                recipient_id TEXT NOT NULL,
+                reply_message_id TEXT NOT NULL,
+                message TEXT NOT NULL,
                 ts TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );"""
         )
@@ -140,12 +150,25 @@ class CommandDatabase:
         return [Coordinates(latitude=x[0], longitude=x[1]) for x in cursor.fetchall()]
 
     ### MESSAGES ###
-    def insert_message(
-        self, node_id: str, message: str, hops: int | None = None
+    def insert_rx_message(
+        self,
+        node_id: str,
+        message_id: str,
+        message: str,
+        hops: int | None = None,
     ) -> None:
         self.conn.execute(
-            "INSERT INTO messages (node_id, message, hops) VALUES (?, ?, ?);",
-            (node_id, message, hops),
+            "INSERT INTO rx_messages (node_id, message, hops, message_id) VALUES (?, ?, ?, ?);",
+            (node_id, message, hops, message_id),
+        )
+        self.conn.commit()
+
+    def insert_tx_message(
+        self, recipient_id: str, reply_message_id: str, message: str
+    ) -> None:
+        self.conn.execute(
+            "INSERT INTO tx_messages (recipient_id, reply_message_id, message) VALUES (?, ?, ?);",
+            (recipient_id, reply_message_id, message),
         )
         self.conn.commit()
 

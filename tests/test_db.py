@@ -49,5 +49,5 @@ def test_monitoring(db):
     assert db.is_monitoring_node("test")
     assert not db.is_monitoring_node("not_monitoring")
     assert "test" in db.get_monitoring_nodes()
-    db.remove_monitoring_node('test')
+    db.remove_monitoring_node("test")
     assert "test" not in db.get_monitoring_nodes()
