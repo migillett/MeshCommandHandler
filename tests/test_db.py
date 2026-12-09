@@ -32,6 +32,7 @@ def test_coords(db):
     coords = db.get_waypoints()
     assert len(coords) == 10
 
+
 def test_admins(db):
     db.insert_admin("test")
     with pytest.raises(sqlite3.IntegrityError):

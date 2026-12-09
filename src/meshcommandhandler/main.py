@@ -149,7 +149,7 @@ class MeshCommandHandler:
         """
 
         # TODO: migrate to sqlite3 storage
-        
+
         if not self._is_authorized(user_id=user_id):
             logger.warning(f"Unauthorized user: {user_id}")
             return UserResponse(message="Unauthorized", user_id=user_id)
@@ -186,7 +186,7 @@ class MeshCommandHandler:
             return UserResponse(
                 message=f"No longer monitoring: {msg[2]}", user_id=user_id
             )
-        
+
         return UserResponse(
             message=f"Command not recognized: {msg[1:]}", user_id=user_id
         )
@@ -283,5 +283,5 @@ class MeshCommandHandler:
         if resp is not None:
             # log messages sent
             # TODO: include message_id in insert_message() to track responses
-            self.db.insert_message('MeshCommandHandler', resp.message)
+            self.db.insert_message("MeshCommandHandler", resp.message)
         return resp

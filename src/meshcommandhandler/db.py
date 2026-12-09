@@ -55,32 +55,38 @@ class CommandDatabase:
         self.conn.commit()
         logger.info("Created DB tables")
 
+    ### ADMINS ###
     def insert_admin(self, node_id: str) -> None:
         self.conn.execute(
             """
             INSERT INTO admin_nodes (node_id)
             VALUES (?);
             """,
-            (node_id,)
+            (node_id,),
         )
         self.conn.commit()
 
     def is_admin(self, node_id: str) -> bool:
-        cursor = self.conn.execute("SELECT 1 FROM admin_nodes WHERE node_id = ?", (node_id,))
+        cursor = self.conn.execute(
+            "SELECT 1 FROM admin_nodes WHERE node_id = ?", (node_id,)
+        )
         return cursor.fetchone() is not None
 
+    ### MONITORING NODES ###
     def insert_monitoring_node(self, node_id: str) -> None:
         self.conn.execute(
             """
             INSERT INTO monitoring_nodes (node_id)
             VALUES (?);
             """,
-            (node_id,)
+            (node_id,),
         )
         self.conn.commit()
 
     def is_monitoring_node(self, node_id: str) -> bool:
-        cursor = self.conn.execute("SELECT 1 FROM monitoring_nodes WHERE node_id = ?;", (node_id,))
+        cursor = self.conn.execute(
+            "SELECT 1 FROM monitoring_nodes WHERE node_id = ?;", (node_id,)
+        )
         return cursor.fetchone() is not None
 
     def get_monitoring_nodes(self) -> list[str]:
@@ -91,6 +97,7 @@ class CommandDatabase:
         self.conn.execute("DELETE FROM monitoring_nodes WHERE node_id = ?", (node_id,))
         self.conn.commit()
 
+    ### TELEMETRY ###
     def insert_telemetry(
         self, node_id: str, telemetry_type: TelemetryType, telemetry_value
     ) -> None:
@@ -115,6 +122,7 @@ class CommandDatabase:
         columns = [column[0] for column in cursor.description]
         return [dict(zip(columns, row)) for row in cursor.fetchall()]
 
+    ### WAYPOINTS ##
     def insert_waypoint(self, node_id: str, coords: Coordinates) -> None:
         self.conn.execute(
             """
@@ -131,6 +139,7 @@ class CommandDatabase:
         )
         return [Coordinates(latitude=x[0], longitude=x[1]) for x in cursor.fetchall()]
 
+    ### MESSAGES ###
     def insert_message(
         self, node_id: str, message: str, hops: int | None = None
     ) -> None:
