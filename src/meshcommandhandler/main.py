@@ -17,8 +17,6 @@ class MeshCommandHandler:
     def __init__(
         self,
         command_prefix: str = "!",
-        admins: set | None = None,
-        monitoring_nodes: set | None = None,
         commands_json: str | None = None,
         db_path: str = ":memory:",
     ) -> None:
@@ -29,11 +27,6 @@ class MeshCommandHandler:
         logger.info(f"Message Handler v{self._version} Initialized")
 
         self.db = CommandDatabase(db_path)
-        if admins is not None:
-            [self.db.insert_admin(a) for a in admins]
-
-        if monitoring_nodes is not None:
-            [self.db.insert_monitoring_node(m) for m in monitoring_nodes]
 
         self._commands: dict = {}
         self._load_commands(json_path=commands_json)
@@ -240,7 +233,7 @@ class MeshCommandHandler:
         return False
 
     def handle_message(
-        self, text: str, sender_id: str, message_id: str, hops: int | None = None
+        self, text: str, sender_id: str, message_id: str, hops: int | None = None,
     ) -> UserResponse | None:
         """Core of the Message Handler
 

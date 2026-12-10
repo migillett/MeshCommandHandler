@@ -10,6 +10,22 @@ Some examples of commands include:
 
 More commands are on the way, so check back.
 
+## Example Usage
+```python
+from meshcommandhandler import MeshCommandHandler
+
+handler = MeshCommandHandler()
+
+# optional:
+handler.db.insert_admin_node("your_node_id", "your node name")
+
+resp = handler.handle_message("test", "your_node_id")
+if resp is not None:
+    # you'll need to implement whatever message sending protocol here
+    # meshtastic, meshcore, etc.
+    send_message(resp.user_id, resp.message)
+```
+
 ## JSON CLI Commands
 
 This package allows for you to define and execute select CLI commands from the mesh.

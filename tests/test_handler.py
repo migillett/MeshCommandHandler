@@ -92,7 +92,7 @@ def test_commands(handler: MeshCommandHandler) -> None:
         resp = handler.handle_message("!cmd cmd1", "not admin", "id")
         assert resp.message == "Unauthorized"
 
-        handler.db.insert_admin("admin")
+        handler.db.insert_admin_node("admin")
         resp = handler.handle_message("!cmd cmd1", "not admin", "id")
         assert resp.message == "Unauthorized"
         resp = handler.handle_message("!cmd list", "admin", "id")
@@ -106,7 +106,7 @@ def test_monitoring(handler: MeshCommandHandler) -> None:
     resp = handler.handle_message("!m", "test", "id")
     assert resp.message == "Unauthorized"
 
-    handler.db.insert_admin("admin")
+    handler.db.insert_admin_node("admin")
 
     # HELP
     resp = handler.handle_message("!m", "admin", "id")

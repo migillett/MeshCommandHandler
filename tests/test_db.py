@@ -34,9 +34,9 @@ def test_waypoints(db):
 
 
 def test_admins(db):
-    db.insert_admin("test")
+    db.insert_admin_node("test")
     with pytest.raises(sqlite3.IntegrityError):
-        db.insert_admin("test")
+        db.insert_admin_node("test")
 
     assert db.is_admin("test")
     assert not db.is_admin("not_admin")

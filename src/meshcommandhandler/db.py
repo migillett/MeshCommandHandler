@@ -53,28 +53,31 @@ class CommandDatabase:
         self.conn.execute(
             """CREATE TABLE IF NOT EXISTS
             admin_nodes (
-                node_id TEXT NOT NULL UNIQUE
+                node_id TEXT NOT NULL UNIQUE,
+                node_name TEXT DEFAULT NULL
             );"""
         )
         self.conn.execute(
             """CREATE TABLE IF NOT EXISTS
             monitoring_nodes (
-                node_id TEXT NOT NULL UNIQUE
+                node_id TEXT NOT NULL UNIQUE,
+                node_name TEXT DEFAULT NULL
             );"""
         )
         self.conn.commit()
         logger.info("Created DB tables")
 
     ### ADMINS ###
-    def insert_admin(self, node_id: str) -> None:
+    def insert_admin_node(self, node_id: str, node_name: str | None = None) -> None:
         self.conn.execute(
             """
-            INSERT INTO admin_nodes (node_id)
-            VALUES (?);
+            INSERT INTO admin_nodes (node_id, node_name)
+            VALUES (?, ?);
             """,
-            (node_id,),
+            (node_id, node_name),
         )
         self.conn.commit()
+        logger.info(f'Added admin: {node_id}')
 
     def is_admin(self, node_id: str) -> bool:
         cursor = self.conn.execute(
@@ -87,15 +90,16 @@ class CommandDatabase:
         return [str(n[0]) for n in cursor.fetchall()]
 
     ### MONITORING NODES ###
-    def insert_monitoring_node(self, node_id: str) -> None:
+    def insert_monitoring_node(self, node_id: str, node_name: str | None = None) -> None:
         self.conn.execute(
             """
-            INSERT INTO monitoring_nodes (node_id)
-            VALUES (?);
+            INSERT INTO monitoring_nodes (node_id, node_name)
+            VALUES (?, ?);
             """,
-            (node_id,),
+            (node_id, node_name),
         )
         self.conn.commit()
+        logger.info(f'Added monitoring node: {node_id}')
 
     def is_monitoring_node(self, node_id: str) -> bool:
         cursor = self.conn.execute(
