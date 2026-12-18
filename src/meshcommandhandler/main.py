@@ -1,9 +1,11 @@
 import inspect
 import logging
 import subprocess
-from datetime import datetime
+from collections.abc import Callable
+from datetime import datetime, timedelta
 from json import load
 from os import path
+from statistics import mean
 
 from meshcommandhandler import __version__
 
@@ -39,9 +41,6 @@ class MeshCommandHandler:
         else:
             logger.info("Unable to load commands JSON file")
 
-    def _is_authorized(self, user_id: str) -> bool:
-        return self.db.is_admin(user_id)
-
     def _prepare_message(self, message: str) -> list[str]:
         msg = message.strip()
         return [w.lower() for w in msg.split()]
@@ -55,12 +54,15 @@ class MeshCommandHandler:
     def _run_subprocess(self, cmd: list[str]) -> None:
         logger.info(f"Executing cmd: {cmd}")
         with open(f"./{datetime.now().timestamp()}_cmd.log", "w") as log_file:
-            subprocess.Popen(
+            result = subprocess.Popen(
                 cmd,
                 stdout=log_file,
                 stderr=subprocess.STDOUT,
                 start_new_session=True,
             )
+            status = result.wait()
+        if status != 0:
+            logger.error(f"Failed to run command: {result.communicate()}")
 
     def _cmd_waypoints(self, msg: list[str], user_id: str) -> UserResponse:
         """1 - !w: Get/Set waypoints
@@ -103,7 +105,7 @@ class MeshCommandHandler:
 
         Allows authenticated admin users to run pre-defined CLI commands
         """
-        if not self._is_authorized(user_id=user_id):
+        if not self.db.is_admin(node_id=user_id):
             logger.warning(f"Unauthorized user: {user_id}")
             return UserResponse(message="Unauthorized", user_id=user_id)
         elif self._commands == {}:
@@ -143,7 +145,7 @@ class MeshCommandHandler:
 
         # TODO: migrate to sqlite3 storage
 
-        if not self._is_authorized(user_id=user_id):
+        if not self.db.is_admin(node_id=user_id):
             logger.warning(f"Unauthorized user: {user_id}")
             return UserResponse(message="Unauthorized", user_id=user_id)
 
@@ -221,6 +223,40 @@ class MeshCommandHandler:
         ).strip()
         return UserResponse(user_id=user_id, message=cmd_str)
 
+    def telemetry_check(
+        self,
+        node_id: str,
+        telemetry_type: TelemetryType,
+        cutoff_value: float,
+        operator_compare: Callable[[float, float], bool],
+        lookback_time: timedelta,
+    ) -> bool:
+        """Function that loads up node telemetry data within time range,
+        averages it, and compares that value to a threshold.
+        
+        operator_compare must be an `operator` function such as
+        `lt`, `gt`, `ge`, or `le`
+
+        returns `True` if outside bounds, else `False`
+        """
+
+        tel = self.db.get_telemetry(
+            node_id=node_id,
+            telemetry_type=telemetry_type,
+            cutoff_ts=datetime.now() - lookback_time,
+        )
+        if len(tel) == 0:
+            logger.warning(f"No {telemetry_type} for node {node_id}")
+            return False
+
+        avg = mean(tel)
+        if operator_compare(avg, cutoff_value):
+            logger.warning(
+                f"Telemetry type {telemetry_type} average {avg} is outside of cutoff value {cutoff_value}"
+            )
+            return True
+        return False
+
     def handle_telemetry(
         self, sender_id: str, telemetry_type: TelemetryType, telemetry_value
     ) -> bool:
@@ -233,7 +269,11 @@ class MeshCommandHandler:
         return False
 
     def handle_message(
-        self, text: str, sender_id: str, message_id: str, hops: int | None = None,
+        self,
+        text: str,
+        sender_id: str,
+        message_id: str,
+        hops: int | None = None,
     ) -> UserResponse | None:
         """Core of the Message Handler
 

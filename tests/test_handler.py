@@ -1,4 +1,6 @@
 from unittest.mock import patch
+import operator
+from datetime import timedelta
 
 import pytest
 
@@ -148,3 +150,35 @@ def test_handle_telemetry(handler: MeshCommandHandler) -> None:
     for _ in range(10):
         resp = handler.handle_telemetry("test", TelemetryType.TEMP, 70.0)
         assert resp
+
+    # average of values less than cutoff of 80 should throw error
+    # mean([70, ...]) < 80 = True
+    resp = handler.telemetry_check(
+        node_id="test",
+        telemetry_type=TelemetryType.TEMP,
+        cutoff_value=80.0,
+        operator_compare=operator.lt,
+        lookback_time=timedelta(),
+    )
+    assert resp
+
+    # average of values greater than cutoff of 80 should NOT throw
+    # mean([70, ...]) !> 80 = False
+    resp = handler.telemetry_check(
+        node_id="test",
+        telemetry_type=TelemetryType.TEMP,
+        cutoff_value=80.0,
+        operator_compare=operator.gt,
+        lookback_time=timedelta(),
+    )
+    assert not resp
+
+    # should throw false if no data
+    resp = handler.telemetry_check(
+        node_id="test",
+        telemetry_type=TelemetryType.TEMP,
+        cutoff_value=80.0,
+        operator_compare=operator.gt,
+        lookback_time=timedelta(days=-1),
+    )
+    assert not resp

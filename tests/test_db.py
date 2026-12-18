@@ -1,3 +1,5 @@
+from datetime import timedelta, datetime, timezone
+
 from meshcommandhandler.db import CommandDatabase
 from meshcommandhandler.models import TelemetryType, Coordinates
 
@@ -20,9 +22,13 @@ def test_telemetry(db):
         db.insert_telemetry(
             node_id="test", telemetry_type=TelemetryType.TEMP, telemetry_value=90.0
         )
-    values = db.get_telemetry("test", TelemetryType.TEMP)
+    # get all values
+    values = db.get_telemetry("test", TelemetryType.TEMP, datetime.now(timezone.utc) - timedelta(minutes=5))
     assert len(values) == total_values
 
+    # should return no values
+    no_values = db.get_telemetry("test", TelemetryType.TEMP, datetime.now(timezone.utc) + timedelta(minutes=1))
+    assert len(no_values) == 0
 
 def test_waypoints(db):
     assert db.get_waypoints() == []
@@ -40,7 +46,7 @@ def test_admins(db):
 
     assert db.is_admin("test")
     assert not db.is_admin("not_admin")
-    assert db.get_admins() == ['test']
+    assert db.get_admins() == ["test"]
 
 
 def test_monitoring(db):

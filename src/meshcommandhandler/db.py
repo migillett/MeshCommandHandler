@@ -1,5 +1,6 @@
 import logging
 import sqlite3
+from datetime import datetime, timezone
 
 from .models import TelemetryType, Coordinates
 
@@ -19,7 +20,7 @@ class CommandDatabase:
                 node_id TEXT,
                 telemetry_type TEXT,
                 telemetry_value REAL,
-                ts TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+                ts TEXT NOT NULL
             );"""
         )
         self.conn.execute(
@@ -77,7 +78,7 @@ class CommandDatabase:
             (node_id, node_name),
         )
         self.conn.commit()
-        logger.info(f'Added admin: {node_id}')
+        logger.info(f"Added admin: {node_id}")
 
     def is_admin(self, node_id: str) -> bool:
         cursor = self.conn.execute(
@@ -90,7 +91,9 @@ class CommandDatabase:
         return [str(n[0]) for n in cursor.fetchall()]
 
     ### MONITORING NODES ###
-    def insert_monitoring_node(self, node_id: str, node_name: str | None = None) -> None:
+    def insert_monitoring_node(
+        self, node_id: str, node_name: str | None = None
+    ) -> None:
         self.conn.execute(
             """
             INSERT INTO monitoring_nodes (node_id, node_name)
@@ -99,7 +102,7 @@ class CommandDatabase:
             (node_id, node_name),
         )
         self.conn.commit()
-        logger.info(f'Added monitoring node: {node_id}')
+        logger.info(f"Added monitoring node: {node_id}")
 
     def is_monitoring_node(self, node_id: str) -> bool:
         cursor = self.conn.execute(
@@ -117,28 +120,35 @@ class CommandDatabase:
 
     ### TELEMETRY ###
     def insert_telemetry(
-        self, node_id: str, telemetry_type: TelemetryType, telemetry_value
+        self, node_id: str, telemetry_type: TelemetryType, telemetry_value: float
     ) -> None:
+        ts = datetime.now(timezone.utc).isoformat(timespec="microseconds")
         self.conn.execute(
             """
-            INSERT INTO telemetry (node_id, telemetry_type, telemetry_value)
-            VALUES (?, ?, ?);
+            INSERT INTO telemetry (node_id, telemetry_type, telemetry_value, ts)
+            VALUES (?, ?, ?, ?);
             """,
-            (node_id, telemetry_type.value, telemetry_value),
+            (node_id, telemetry_type.value, telemetry_value, ts),
         )
         self.conn.commit()
 
-    def get_telemetry(self, node_id: str, telemetry_type: TelemetryType) -> list[dict]:
+    def get_telemetry(
+        self, node_id: str, telemetry_type: TelemetryType, cutoff_ts: datetime
+    ) -> list:
         cursor = self.conn.execute(
             """
-            SELECT telemetry_type, telemetry_value, ts
+            SELECT telemetry_value
             FROM telemetry
-            WHERE node_id = ? AND telemetry_type = ?
+            WHERE node_id = ? AND telemetry_type = ? AND ts >= ?
+            ORDER BY ts DESC;
             """,
-            (node_id, telemetry_type.value),
+            (
+                node_id,
+                telemetry_type.value,
+                cutoff_ts.isoformat(timespec="microseconds"),
+            ),
         )
-        columns = [column[0] for column in cursor.description]
-        return [dict(zip(columns, row)) for row in cursor.fetchall()]
+        return [float(x[0]) for x in cursor.fetchall()]
 
     ### WAYPOINTS ##
     def insert_waypoint(self, node_id: str, coords: Coordinates) -> None:
