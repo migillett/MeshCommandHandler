@@ -143,8 +143,6 @@ class MeshCommandHandler:
         - `!m rm {node_id}` remove a monitoring node
         """
 
-        # TODO: migrate to sqlite3 storage
-
         if not self.db.is_admin(node_id=user_id):
             logger.warning(f"Unauthorized user: {user_id}")
             return UserResponse(message="Unauthorized", user_id=user_id)
