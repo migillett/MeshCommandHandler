@@ -9,8 +9,8 @@ from statistics import mean
 
 from meshcommandhandler import __version__
 
-from .models import Coordinates, TelemetryType, UserResponse
 from .db import CommandDatabase
+from .models import Coordinates, TelemetryType, UserResponse
 
 logger = logging.getLogger(__name__)
 
@@ -231,7 +231,7 @@ class MeshCommandHandler:
     ) -> bool:
         """Function that loads up node telemetry data within time range,
         averages it, and compares that value to a threshold.
-        
+
         operator_compare must be an `operator` function such as
         `lt`, `gt`, `ge`, or `le`
 

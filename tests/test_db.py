@@ -23,12 +23,17 @@ def test_telemetry(db):
             node_id="test", telemetry_type=TelemetryType.TEMP, telemetry_value=90.0
         )
     # get all values
-    values = db.get_telemetry("test", TelemetryType.TEMP, datetime.now(timezone.utc) - timedelta(minutes=5))
+    values = db.get_telemetry(
+        "test", TelemetryType.TEMP, datetime.now(timezone.utc) - timedelta(minutes=5)
+    )
     assert len(values) == total_values
 
     # should return no values
-    no_values = db.get_telemetry("test", TelemetryType.TEMP, datetime.now(timezone.utc) + timedelta(minutes=1))
+    no_values = db.get_telemetry(
+        "test", TelemetryType.TEMP, datetime.now(timezone.utc) + timedelta(minutes=1)
+    )
     assert len(no_values) == 0
+
 
 def test_waypoints(db):
     assert db.get_waypoints() == []
