@@ -53,7 +53,7 @@ You can only execute commands as defined in the JSON file keys. So if someone se
 3. Whitelisted admin user sends `!cmd docker` and we execute the defined CLI command.
 
 
-### Examples
+### CLI Command Examples
 
 - Turn on / off WiFi ad-hoc hotspots on Raspberry Pi Nodes
 - Trigger remote updates without logging in to SSH (at your own risk)
@@ -76,4 +76,10 @@ Running pytest:
 
 ```bash
 uv run pytest -s
+```
+
+## Running Examples
+
+```bash
+uv run --env-file ./examples/example.env ./examples/meshcore_example.py
 ```

@@ -70,15 +70,18 @@ class CommandDatabase:
 
     ### ADMINS ###
     def insert_admin_node(self, node_id: str, node_name: str | None = None) -> None:
-        self.conn.execute(
-            """
-            INSERT INTO admin_nodes (node_id, node_name)
-            VALUES (?, ?);
-            """,
-            (node_id, node_name),
-        )
-        self.conn.commit()
-        logger.info(f"Added admin: {node_id}")
+        try:
+            self.conn.execute(
+                """
+                INSERT INTO admin_nodes (node_id, node_name)
+                VALUES (?, ?);
+                """,
+                (node_id, node_name),
+            )
+            self.conn.commit()
+            logger.info(f"Added admin: {node_id}")
+        except sqlite3.IntegrityError:
+            logger.info(f"Admin node already added: {node_id}")
 
     def is_admin(self, node_id: str) -> bool:
         cursor = self.conn.execute(

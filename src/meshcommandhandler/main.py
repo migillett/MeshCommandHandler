@@ -34,12 +34,14 @@ class MeshCommandHandler:
         self._load_commands(json_path=commands_json)
 
     def _load_commands(self, json_path: str | None = None) -> None:
-        if json_path is not None and path.exists(json_path):
+        if json_path is None:
+            logger.info('Commands JSON path not defined. Unable to load.')
+        elif path.exists(json_path):
             with open(path.join(json_path), "r") as json_file:
                 self._commands = load(json_file)
                 logger.info(f"Loaded commands: {self._commands}")
         else:
-            logger.info("Unable to load commands JSON file")
+            logger.info(f"Unable to load commands JSON file: {json_path}")
 
     def _prepare_message(self, message: str) -> list[str]:
         msg = message.strip()
@@ -149,7 +151,7 @@ class MeshCommandHandler:
 
         elif len(msg) < 2:
             return UserResponse(
-                message="Available commands:\n add\n rm\n list", user_id=user_id
+                message="Available commands:\nadd, rm, list", user_id=user_id
             )
 
         elif msg[1] == "list":
@@ -281,35 +283,36 @@ class MeshCommandHandler:
 
         self.db.insert_rx_message(sender_id, message_id, text, hops)
 
+        resp = None
         msg = self._prepare_message(text)
+
         if len(msg) == 0:
-            return None
+            return resp
 
         elif self._is_test(msg):
-            msg = f"Test message received: {self._rejoin_msg(msg)}"
+            resp = UserResponse(
+                user_id=sender_id,
+                message=f"Test message received: {self._rejoin_msg(msg)}"
+            )
             if hops is not None:
-                msg = f"Test message heard {hops} hops away"
-            return UserResponse(user_id=sender_id, message=msg)
+                resp.message = f"Test message heard {hops} hops away"
 
-        elif not msg[0].startswith(self._prefix):
-            # from here on out, ignore all messages without prefix
-            return None
-
-        logger.info(f"Command received: {msg}")
-        match msg[0]:
-            case "!cmd":
-                resp = self._cmd_run_command(msg, sender_id)
-            case "!w":
-                resp = self._cmd_waypoints(msg, sender_id)
-            case "!m":
-                resp = self._cmd_monitor(msg, sender_id)
-            case "!i":
-                resp = self._cmd_info(sender_id)
-            case "!h":
-                resp = self._cmd_help(sender_id)
-            case _:
-                logger.warning(f"Command not found: {msg[0]}")
-                resp = None
+        elif msg[0].startswith(self._prefix):
+            logger.info(f"Command received: {msg}")
+            match msg[0]:
+                case "!cmd":
+                    resp = self._cmd_run_command(msg, sender_id)
+                case "!w":
+                    resp = self._cmd_waypoints(msg, sender_id)
+                case "!m":
+                    resp = self._cmd_monitor(msg, sender_id)
+                case "!i":
+                    resp = self._cmd_info(sender_id)
+                case "!h":
+                    resp = self._cmd_help(sender_id)
+                case _:
+                    logger.warning(f"Command not found: {msg[0]}")
+                    resp = None
 
         if resp is not None:
             # log messages sent
