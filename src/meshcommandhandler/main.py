@@ -35,7 +35,7 @@ class MeshCommandHandler:
 
     def _load_commands(self, json_path: str | None = None) -> None:
         if json_path is None:
-            logger.info('Commands JSON path not defined. Unable to load.')
+            logger.info("Commands JSON path not defined. Unable to load.")
         elif path.exists(json_path):
             with open(path.join(json_path), "r") as json_file:
                 self._commands = load(json_file)
@@ -292,11 +292,11 @@ class MeshCommandHandler:
         elif self._is_test(msg):
             resp = UserResponse(
                 user_id=sender_id,
-                message=f"Test message received: {self._rejoin_msg(msg)}"
+                message=f"Test message received: {self._rejoin_msg(msg)}",
             )
             if hops is not None:
                 resp.message = f"Test message heard {hops} hops away"
-            logger.info(f'Responding to test message from {sender_id}: {text}')
+            logger.info(f"Responding to test message from {sender_id}: {text}")
 
         elif msg[0].startswith(self._prefix):
             logger.info(f"Command received: {msg}")
