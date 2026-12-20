@@ -53,7 +53,7 @@ class MeshCommandHandler:
     def _is_test(self, msg: list[str]) -> bool:
         return len(msg) == 1 and msg[0] in ["test", "testing", "ping"]
 
-    def _run_subprocess(self, cmd: list[str]) -> None:
+    def _run_subprocess(self, cmd: list[str]) -> bool:
         logger.info(f"Executing cmd: {cmd}")
         with open(f"./{datetime.now().timestamp()}_cmd.log", "w") as log_file:
             result = subprocess.Popen(
@@ -65,6 +65,8 @@ class MeshCommandHandler:
             status = result.wait()
         if status != 0:
             logger.error(f"Failed to run command: {result.communicate()}")
+            return False
+        return True
 
     def _cmd_waypoints(self, msg: list[str], user_id: str) -> UserResponse:
         """1 - !w: Get/Set waypoints
@@ -128,9 +130,16 @@ class MeshCommandHandler:
         cmd = self._commands.get(msg_joined)
         if cmd is None:
             return UserResponse(message="Command not found", user_id=user_id)
+
+        cmd_success = self._run_subprocess(cmd.split(" "))
+        if cmd_success:
+            return UserResponse(
+                message="Command executed successfully.", user_id=user_id
+            )
         else:
-            self._run_subprocess(cmd.split(" "))
-            return UserResponse(message="Command executing...", user_id=user_id)
+            return UserResponse(
+                message="Command failed. See logs for details.", user_id=user_id
+            )
 
     def _cmd_monitor(self, msg: list[str], user_id: str) -> UserResponse:
         """3 - !m: Monitor node id

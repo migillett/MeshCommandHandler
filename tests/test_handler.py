@@ -100,7 +100,7 @@ def test_commands(handler: MeshCommandHandler) -> None:
         resp = handler.handle_message("!cmd list", "admin", "id")
         assert resp.message == "cmd1,cmd2"
         resp = handler.handle_message("!cmd cmd1", "admin", "id")
-        assert resp.message == "Command executing..."
+        assert resp.message == "Command executed successfully."
         mock_fetch.assert_called_once()
 
 
