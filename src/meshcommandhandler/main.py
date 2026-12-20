@@ -296,6 +296,7 @@ class MeshCommandHandler:
             )
             if hops is not None:
                 resp.message = f"Test message heard {hops} hops away"
+            logger.info(f'Responding to test message from {sender_id}: {text}')
 
         elif msg[0].startswith(self._prefix):
             logger.info(f"Command received: {msg}")

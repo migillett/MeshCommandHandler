@@ -29,12 +29,13 @@ async def main():
         sender = data.get('pubkey_prefix')
         ts = data.get('sender_timestamp')
         dest = mc.get_contact_by_key_prefix(sender)
+        hops = data.get('path_len')
         if dest:
             response = handler.handle_message(
                 text=data.get('text'),
                 sender_id=dest.get('public_key'),
                 message_id=ts,
-                hops=data.get('path_len'),
+                hops=hops if hops != 255 else 0,
             )
             if response is not None:
                 await mc.commands.send_msg(dest, response.message)
