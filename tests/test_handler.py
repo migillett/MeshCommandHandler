@@ -98,7 +98,7 @@ def test_commands(handler: MeshCommandHandler) -> None:
         resp = handler.handle_message("!cmd cmd1", "not admin", "id")
         assert resp.message == "Unauthorized"
         resp = handler.handle_message("!cmd list", "admin", "id")
-        assert resp.message == "cmd1,cmd2"
+        assert resp.message == "cmd1\ncmd2"
         resp = handler.handle_message("!cmd cmd1", "admin", "id")
         assert resp.message == "Command executed successfully."
         mock_fetch.assert_called_once()
@@ -112,7 +112,7 @@ def test_monitoring(handler: MeshCommandHandler) -> None:
 
     # HELP
     resp = handler.handle_message("!m", "admin", "id")
-    assert resp.message.startswith("Available commands:\n")
+    assert resp.message == "add, rm, list"
 
     # LIST
     resp = handler.handle_message("!m list", "admin", "id")

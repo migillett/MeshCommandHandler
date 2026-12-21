@@ -1,10 +1,11 @@
-from datetime import timedelta, datetime, timezone
-
-from meshcommandhandler.db import CommandDatabase
-from meshcommandhandler.models import TelemetryType, Coordinates
+import json
+import sqlite3
+from datetime import datetime, timedelta, timezone
 
 import pytest
-import sqlite3
+
+from meshcommandhandler.db import CommandDatabase
+from meshcommandhandler.models import Coordinates, TelemetryType, NodeDetails
 
 
 @pytest.fixture
@@ -62,3 +63,32 @@ def test_monitoring(db):
     assert "test" in db.get_monitoring_nodes()
     db.remove_monitoring_node("test")
     assert "test" not in db.get_monitoring_nodes()
+
+
+def test_insert_node_db(db):
+    node = NodeDetails(
+        node_id="test", node_name="test", raw_data={"name": "test"}, last_heard=0
+    )
+    db.insert_node(node)
+
+    # second entry should overwrite existing
+    node.last_heard = 10
+    db.insert_node(node)
+    nodes = db.get_nodes()
+    assert len(nodes) == 1
+    assert nodes[0].node_id =="test"
+    assert nodes[0].raw_data == {"name": "test"}
+    assert nodes[0].last_heard == 10
+
+def test_insert_multiple_nodes(db):
+    nodes = []
+    for i in range(10):
+        node = NodeDetails(
+            node_id=f"test{i}", node_name=f"test{i}", raw_data={"name": f"test{i}"}, last_heard=0
+        )
+        nodes.append(node)
+    db.insert_nodes(nodes)
+
+    response = db.get_nodes()
+    assert len(response) == 10
+    assert response == nodes

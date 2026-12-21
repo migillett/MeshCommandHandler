@@ -1,15 +1,19 @@
+import json
 import logging
 import sqlite3
 from datetime import datetime, timezone
 
-from .models import TelemetryType, Coordinates
+from .models import Coordinates, NodeDetails, TelemetryType
 
 logger = logging.getLogger(__name__)
+
+sqlite3.register_adapter(dict, json.dumps)
+sqlite3.register_converter("JSON", lambda b: json.loads(b.decode("utf-8")))
 
 
 class CommandDatabase:
     def __init__(self, filename: str = ":memory:") -> None:
-        self.conn = sqlite3.connect(filename)
+        self.conn = sqlite3.connect(filename, detect_types=sqlite3.PARSE_DECLTYPES)
         self.conn.row_factory = sqlite3.Row
         self.create_tables()
 
@@ -20,7 +24,7 @@ class CommandDatabase:
                 node_id TEXT,
                 telemetry_type TEXT,
                 telemetry_value REAL,
-                ts TEXT NOT NULL
+                ts TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );"""
         )
         self.conn.execute(
@@ -35,9 +39,9 @@ class CommandDatabase:
         self.conn.execute(
             """CREATE TABLE IF NOT EXISTS
             rx_messages (
-                node_id TEXT,
-                message_id TEXT,
-                message TEXT,
+                node_id TEXT NOT NULL,
+                message_id TEXT NOT NULL,
+                message TEXT NOT NULL,
                 hops INTEGER DEFAULT NULL,
                 ts TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );"""
@@ -51,18 +55,30 @@ class CommandDatabase:
                 ts TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             );"""
         )
-        self.conn.execute(
-            """CREATE TABLE IF NOT EXISTS
+        # always reset admin nodes on every initialization
+        self.conn.executescript(
+            """
+            DROP TABLE IF EXISTS admin_nodes;
+            CREATE TABLE
             admin_nodes (
-                node_id TEXT NOT NULL UNIQUE,
+                node_id PRIMARY KEY,
                 node_name TEXT DEFAULT NULL
             );"""
         )
         self.conn.execute(
             """CREATE TABLE IF NOT EXISTS
             monitoring_nodes (
-                node_id TEXT NOT NULL UNIQUE,
+                node_id TEXT PRIMARY KEY,
                 node_name TEXT DEFAULT NULL
+            );"""
+        )
+        self.conn.execute(
+            """ CREATE TABLE IF NOT EXISTS
+            node_db (
+                node_id TEXT PRIMARY KEY,
+                node_name TEXT DEFAULT NULL,
+                raw_data JSON DEFAULT NULL,
+                last_heard INTEGER NOT NULL
             );"""
         )
         self.conn.commit()
@@ -120,6 +136,48 @@ class CommandDatabase:
     def remove_monitoring_node(self, node_id: str) -> None:
         self.conn.execute("DELETE FROM monitoring_nodes WHERE node_id = ?", (node_id,))
         self.conn.commit()
+
+    ### NODE DB ###
+    def insert_node(self, node_details: NodeDetails) -> None:
+        """Insert a node's details into the DB. Upon conflict, update."""
+        self.conn.execute(
+            """
+            INSERT INTO node_db (node_id, node_name, raw_data, last_heard)
+            VALUES (:node_id, :node_name, :raw_data, :last_heard)
+            ON CONFLICT(node_id) DO UPDATE SET
+                node_name  = COALESCE(excluded.node_name, node_db.node_name),
+                raw_data  = COALESCE(excluded.raw_data, node_db.raw_data),
+                last_heard = MAX(excluded.last_heard, node_db.last_heard)
+            """,
+            node_details.model_dump(mode="json"),
+        )
+        self.conn.commit()
+
+    def insert_nodes(self, nodes: list[NodeDetails]) -> None:
+        """Batch upsert a list of nodes into the DB in one query."""
+        n = [x.model_dump(mode='json') for x in nodes]
+        self.conn.executemany(
+            """
+            INSERT INTO node_db (node_id, node_name, raw_data, last_heard)
+            VALUES (:node_id, :node_name, :raw_data, :last_heard)
+            ON CONFLICT(node_id) DO UPDATE SET
+                node_name  = COALESCE(excluded.node_name, node_db.node_name),
+                raw_data  = COALESCE(excluded.raw_data, node_db.raw_data),
+                last_heard = MAX(excluded.last_heard, node_db.last_heard)
+            """,
+            n,
+        )
+        self.conn.commit()
+        logger.info(f'Upserted {len(nodes)} nodes into node_db table.')
+
+    def get_nodes(self) -> list[NodeDetails]:
+        """Get a list of all nodes in the DB."""
+        cursor = self.conn.execute("SELECT * FROM node_db;")
+        nodes = []
+        for row in cursor.fetchall():
+            node = NodeDetails.model_validate(dict(row))
+            nodes.append(node)
+        return nodes
 
     ### TELEMETRY ###
     def insert_telemetry(

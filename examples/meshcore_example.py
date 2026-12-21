@@ -3,11 +3,11 @@ import logging
 from os import environ
 from sys import exit
 
-from meshcore import MeshCore, EventType
+from meshcore import EventType, MeshCore
 from meshcore.events import Event
 
 from meshcommandhandler import MeshCommandHandler
-
+from meshcommandhandler.models import NodeDetails
 
 NODE_IP = environ.get("NODE_IP", "0.0.0.0")
 NODE_PORT = int(environ.get("NODE_PORT", "5050"))
@@ -25,6 +25,18 @@ handler = MeshCommandHandler(commands_json=COMMANDS_JSON, db_path=DB_PATH)
 
 
 async def main():
+    def contact_adapter(contacts: list[dict]) -> list[NodeDetails]:
+        nodes = []
+        for contact in contacts:
+            n = NodeDetails(
+                node_id=contact['public_key'],
+                node_name=contact.get('adv_name'),
+                raw_data=contact,
+                last_heard=contact['last_advert']
+            )
+            nodes.append(n)
+        return nodes
+
     async def private_message(event: Event) -> None:
         data = event.payload
         sender = data.get("pubkey_prefix")
@@ -41,9 +53,20 @@ async def main():
             if response is not None:
                 await mc.commands.send_msg(dest, response.message)
 
+    async def handle_advert(event: Event) -> None:
+        advert_key = event.payload.get('public_key')
+        node_details = mc.get_contact_by_key_prefix(advert_key)
+        if node_details:
+            logger.info(f'Received advertisement from node {node_details.get('adv_name')}')
+            handler.db.insert_nodes(contact_adapter([node_details]))
+
     mc = await MeshCore.create_tcp(NODE_IP, NODE_PORT)
+    mc.auto_update_contacts = True
+    
     await mc.start_auto_message_fetching()
     await mc.ensure_contacts()
+    handler.db.insert_nodes(contact_adapter(mc.contacts.values()))
+    
     for node in ADMIN_NODES:
         dest = mc.get_contact_by_key_prefix(node)
         if dest:
@@ -52,18 +75,21 @@ async def main():
             )
 
     private_subscription = mc.subscribe(EventType.CONTACT_MSG_RECV, private_message)
+    advert_subscription = mc.subscribe(EventType.ADVERTISEMENT, handle_advert)
 
     try:
         while mc.is_connected:
             await asyncio.sleep(1)
     except KeyboardInterrupt:
         pass
+    except Exception:
+        logger.exception('Encountered critical error')
     finally:
         mc.stop()
         mc.unsubscribe(private_subscription)
+        mc.unsubscribe(advert_subscription)
         await mc.stop_auto_message_fetching()
         await mc.disconnect()
-        print("exiting")
         exit(0)
 
 

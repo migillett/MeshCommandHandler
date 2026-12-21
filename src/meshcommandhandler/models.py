@@ -23,3 +23,10 @@ class Coordinates(BaseModel):
 
     def to_message(self) -> str:
         return f"{round(self.latitude, 6)},{round(self.longitude, 6)}"
+
+
+class NodeDetails(BaseModel):
+    node_id: str
+    node_name: str | None = None
+    raw_data: dict | None = None
+    last_heard: int

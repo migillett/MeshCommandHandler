@@ -124,7 +124,7 @@ class MeshCommandHandler:
         msg_joined = self._rejoin_msg(msg[1:])
         if msg_joined == "list":
             return UserResponse(
-                message=",".join(self._commands.keys()), user_id=user_id
+                message="\n".join(self._commands.keys()), user_id=user_id
             )
 
         cmd = self._commands.get(msg_joined)
@@ -159,9 +159,7 @@ class MeshCommandHandler:
             return UserResponse(message="Unauthorized", user_id=user_id)
 
         elif len(msg) < 2:
-            return UserResponse(
-                message="Available commands:\nadd, rm, list", user_id=user_id
-            )
+            return UserResponse(message="add, rm, list", user_id=user_id)
 
         elif msg[1] == "list":
             monitoring = self.db.get_monitoring_nodes()
