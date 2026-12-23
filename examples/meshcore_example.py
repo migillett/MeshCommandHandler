@@ -37,7 +37,7 @@ async def main():
             nodes.append(n)
         return nodes
 
-    async def private_message(event: Event) -> None:
+    async def handle_direct_message(event: Event) -> None:
         data = event.payload
         sender = data.get("pubkey_prefix")
         ts = data.get("sender_timestamp")
@@ -74,7 +74,7 @@ async def main():
                 node_id=dest.get("public_key"), node_name=dest.get("adv_name")
             )
 
-    private_subscription = mc.subscribe(EventType.CONTACT_MSG_RECV, private_message)
+    private_subscription = mc.subscribe(EventType.CONTACT_MSG_RECV, handle_direct_message)
     advert_subscription = mc.subscribe(EventType.ADVERTISEMENT, handle_advert)
 
     try:

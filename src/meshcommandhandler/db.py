@@ -168,7 +168,7 @@ class CommandDatabase:
             n,
         )
         self.conn.commit()
-        logger.info(f'Upserted {len(nodes)} nodes into node_db table.')
+        logger.debug(f'Upserted {len(nodes)} nodes into node_db table.')
 
     def get_nodes(self) -> list[NodeDetails]:
         """Get a list of all nodes in the DB."""
