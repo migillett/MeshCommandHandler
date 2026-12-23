@@ -85,6 +85,7 @@ async def main():
     except Exception:
         logger.exception('Encountered critical error')
     finally:
+        handler.db.close()
         mc.stop()
         mc.unsubscribe(private_subscription)
         mc.unsubscribe(advert_subscription)

@@ -1,11 +1,10 @@
-import json
 import sqlite3
 from datetime import datetime, timedelta, timezone
 
 import pytest
 
 from meshcommandhandler.db import CommandDatabase
-from meshcommandhandler.models import Coordinates, TelemetryType, NodeDetails
+from meshcommandhandler.models import Coordinates, NodeDetails, TelemetryType
 
 
 @pytest.fixture
