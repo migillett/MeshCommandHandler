@@ -71,7 +71,8 @@ class CommandDatabase:
                 node_id TEXT PRIMARY KEY,
                 node_name TEXT DEFAULT NULL,
                 raw_data JSON DEFAULT NULL,
-                monitoring BOOLEAN NOT NULL DEFAULT 0,
+                is_monitoring BOOLEAN NOT NULL DEFAULT 0,
+                is_admin BOOLEAN NOT NULL DEFAULT 0,
                 last_heard INTEGER NOT NULL
             );"""
         )
@@ -110,22 +111,22 @@ class CommandDatabase:
         self.conn.execute(
             """
             UPDATE node_db
-            SET monitoring = ?
+            SET is_monitoring = ?
             WHERE node_id like ?;
             """,
             (enable_monitoring, f'%{node_id}%')
         )
         self.conn.commit()
-        logger.info(f"Set monitoring for node {node_id} to {enable_monitoring}")
+        logger.info(f"Set is_monitoring for node {node_id} to {enable_monitoring}")
 
     def is_monitoring_node(self, node_id: str) -> bool:
         cursor = self.conn.execute(
-            "SELECT 1 FROM node_db WHERE node_id like ? AND monitoring = 1;", (f'%{node_id}%',)
+            "SELECT 1 FROM node_db WHERE node_id like ? AND is_monitoring = 1;", (f'%{node_id}%',)
         )
         return cursor.fetchone() is not None
 
     def get_monitoring_nodes(self) -> list[str]:
-        cursor = self.conn.execute("SELECT * FROM node_db WHERE monitoring = 1;")
+        cursor = self.conn.execute("SELECT * FROM node_db WHERE is_monitoring = 1;")
         return [str(n[0]) for n in cursor.fetchall()]
 
     ### NODE DB ###
