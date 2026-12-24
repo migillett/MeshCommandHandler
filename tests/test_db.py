@@ -55,12 +55,7 @@ def test_admins(db):
 
 def test_monitoring(db):
     db.insert_node(
-        NodeDetails(
-            node_id='test',
-            node_name='test',
-            raw_data={},
-            last_heard=0
-        )
+        NodeDetails(node_id="test", node_name="test", raw_data={}, last_heard=0)
     )
     db.set_monitoring_node("test", True)
     assert db.is_monitoring_node("test")

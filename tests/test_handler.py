@@ -37,6 +37,10 @@ def test_no_command(handler: MeshCommandHandler) -> None:
     response = handler.handle_message("!hello", sender_id="test", message_id="id")
     assert response is None
 
+    # do not respond when listen_only is True
+    response = handler.handle_message('!h', sender_id="test", message_id="no", listen_only=True)
+    assert response is None
+
 
 def test_test_message(handler: MeshCommandHandler) -> None:
     msg = "test"
@@ -149,7 +153,7 @@ def test_monitoring(handler: MeshCommandHandler) -> None:
     # only accept one node id
     resp = handler.handle_message("!m add test2 test3", "admin", "id")
     assert handler.db.get_monitoring_nodes() == ["test1", "test2"]
-    assert resp.message == 'Now monitoring: test2'
+    assert resp.message == "Now monitoring: test2"
     resp = handler.handle_message("!m add notfound", "admin", "id")
     assert resp.message == "Node not found in local DB: notfound"
 
@@ -166,12 +170,7 @@ def test_monitoring(handler: MeshCommandHandler) -> None:
 
 def test_handle_telemetry(handler: MeshCommandHandler) -> None:
     handler.db.insert_node(
-        NodeDetails(
-            node_id='test',
-            node_name='test',
-            raw_data={},
-            last_heard=0
-        )
+        NodeDetails(node_id="test", node_name="test", raw_data={}, last_heard=0)
     )
     handler.db.set_monitoring_node("test", True)
     # not monitoring, ignore

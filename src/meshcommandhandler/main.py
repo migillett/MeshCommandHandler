@@ -173,7 +173,7 @@ class MeshCommandHandler:
             return UserResponse(
                 message="Must include one node ID with command", user_id=user_id
             )
-        
+
         node_details = self.db.get_node_by_id(msg[2])
         if node_details is None:
             return UserResponse(
@@ -286,6 +286,8 @@ class MeshCommandHandler:
         sender_id: str,
         message_id: str,
         hops: int | None = None,
+        channel: str | None = None,
+        listen_only: bool = False,
     ) -> UserResponse | None:
         """Core of the Message Handler
 
@@ -293,11 +295,13 @@ class MeshCommandHandler:
         If returns None, no action required
         """
 
-        self.db.insert_rx_message(sender_id, message_id, text, hops)
+        self.db.insert_rx_message(sender_id, message_id, text, hops, channel)
 
         resp = None
-        msg = self._prepare_message(text)
+        if listen_only:
+            return resp
 
+        msg = self._prepare_message(text)
         if len(msg) == 0:
             return resp
 

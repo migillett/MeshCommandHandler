@@ -37,18 +37,24 @@ async def main():
             nodes.append(n)
         return nodes
 
-    async def handle_direct_message(event: Event) -> None:
+    async def handle_messages(event: Event) -> None:
         data = event.payload
         sender = data.get("pubkey_prefix")
         ts = data.get("sender_timestamp")
         dest = mc.get_contact_by_key_prefix(sender)
         hops = data.get("path_len")
+
+        message_type = data.get("type")
+        channel = "PRIVATE" if message_type == "PRIV" else data.get("channel_idx")
+
         if dest:
             response = handler.handle_message(
                 text=data.get("text"),
                 sender_id=dest.get("public_key"),
                 message_id=ts,
                 hops=hops if hops != 255 else 0,
+                channel=channel,
+                listen_only=channel != "PRIVATE",
             )
             if response is not None:
                 await mc.commands.send_msg(dest, response.message)
@@ -76,9 +82,8 @@ async def main():
                 node_id=dest.get("public_key"), node_name=dest.get("adv_name")
             )
 
-    private_subscription = mc.subscribe(
-        EventType.CONTACT_MSG_RECV, handle_direct_message
-    )
+    private_subscription = mc.subscribe(EventType.CONTACT_MSG_RECV, handle_messages)
+    public_subscription = mc.subscribe(EventType.CHANNEL_MSG_RECV, handle_messages)
     advert_subscription = mc.subscribe(EventType.ADVERTISEMENT, handle_advert)
 
     try:
@@ -92,6 +97,7 @@ async def main():
         handler.db.close()
         mc.stop()
         mc.unsubscribe(private_subscription)
+        mc.unsubscribe(public_subscription)
         mc.unsubscribe(advert_subscription)
         await mc.stop_auto_message_fetching()
         await mc.disconnect()
