@@ -65,6 +65,7 @@ class CommandDatabase:
                 node_name TEXT DEFAULT NULL
             );"""
         )
+        # TODO: migrate admin_nodes to is_admin column in node_db
         self.conn.execute(
             """ CREATE TABLE IF NOT EXISTS
             node_db (
