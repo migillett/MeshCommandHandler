@@ -66,18 +66,12 @@ class CommandDatabase:
             );"""
         )
         self.conn.execute(
-            """CREATE TABLE IF NOT EXISTS
-            monitoring_nodes (
-                node_id TEXT PRIMARY KEY,
-                node_name TEXT DEFAULT NULL
-            );"""
-        )
-        self.conn.execute(
             """ CREATE TABLE IF NOT EXISTS
             node_db (
                 node_id TEXT PRIMARY KEY,
                 node_name TEXT DEFAULT NULL,
                 raw_data JSON DEFAULT NULL,
+                monitoring BOOLEAN NOT NULL DEFAULT 0,
                 last_heard INTEGER NOT NULL
             );"""
         )
@@ -110,32 +104,29 @@ class CommandDatabase:
         return [str(n[0]) for n in cursor.fetchall()]
 
     ### MONITORING NODES ###
-    def insert_monitoring_node(
-        self, node_id: str, node_name: str | None = None
+    def set_monitoring_node(
+        self, node_id: str, enable_monitoring: bool = False
     ) -> None:
         self.conn.execute(
             """
-            INSERT INTO monitoring_nodes (node_id, node_name)
-            VALUES (?, ?);
+            UPDATE node_db
+            SET monitoring = ?
+            WHERE node_id like ?;
             """,
-            (node_id, node_name),
+            (enable_monitoring, f'%{node_id}%')
         )
         self.conn.commit()
-        logger.info(f"Added monitoring node: {node_id}")
+        logger.info(f"Set monitoring for node {node_id} to {enable_monitoring}")
 
     def is_monitoring_node(self, node_id: str) -> bool:
         cursor = self.conn.execute(
-            "SELECT 1 FROM monitoring_nodes WHERE node_id = ?;", (node_id,)
+            "SELECT 1 FROM node_db WHERE node_id like ? AND monitoring = 1;", (f'%{node_id}%',)
         )
         return cursor.fetchone() is not None
 
     def get_monitoring_nodes(self) -> list[str]:
-        cursor = self.conn.execute("SELECT * FROM monitoring_nodes;")
+        cursor = self.conn.execute("SELECT * FROM node_db WHERE monitoring = 1;")
         return [str(n[0]) for n in cursor.fetchall()]
-
-    def remove_monitoring_node(self, node_id: str) -> None:
-        self.conn.execute("DELETE FROM monitoring_nodes WHERE node_id = ?", (node_id,))
-        self.conn.commit()
 
     ### NODE DB ###
     def insert_node(self, node_details: NodeDetails) -> None:
@@ -155,7 +146,7 @@ class CommandDatabase:
 
     def insert_nodes(self, nodes: list[NodeDetails]) -> None:
         """Batch upsert a list of nodes into the DB in one query."""
-        n = [x.model_dump(mode='json') for x in nodes]
+        n = [x.model_dump(mode="json") for x in nodes]
         self.conn.executemany(
             """
             INSERT INTO node_db (node_id, node_name, raw_data, last_heard)
@@ -168,7 +159,7 @@ class CommandDatabase:
             n,
         )
         self.conn.commit()
-        logger.debug(f'Upserted {len(nodes)} nodes into node_db table.')
+        logger.debug(f"Upserted {len(nodes)} nodes into node_db table.")
 
     def get_nodes(self) -> list[NodeDetails]:
         """Get a list of all nodes in the DB."""
@@ -178,6 +169,17 @@ class CommandDatabase:
             node = NodeDetails.model_validate(dict(row))
             nodes.append(node)
         return nodes
+
+    def get_node_by_id(self, node_id: str) -> NodeDetails | None:
+        """Retrieves node details for a node based on it's Unique ID. Returns None if not found"""
+        cursor = self.conn.execute(
+            "SELECT * FROM node_db WHERE node_id like ?;", (f"%{node_id}%",)
+        )
+        resp = cursor.fetchone()
+        if resp is not None:
+            node = NodeDetails.model_validate(dict(resp))
+            return node
+        return
 
     ### TELEMETRY ###
     def insert_telemetry(

@@ -54,13 +54,19 @@ def test_admins(db):
 
 
 def test_monitoring(db):
-    db.insert_monitoring_node("test")
-    with pytest.raises(sqlite3.IntegrityError):
-        db.insert_monitoring_node("test")
+    db.insert_node(
+        NodeDetails(
+            node_id='test',
+            node_name='test',
+            raw_data={},
+            last_heard=0
+        )
+    )
+    db.set_monitoring_node("test", True)
     assert db.is_monitoring_node("test")
     assert not db.is_monitoring_node("not_monitoring")
     assert "test" in db.get_monitoring_nodes()
-    db.remove_monitoring_node("test")
+    db.set_monitoring_node("test", False)
     assert "test" not in db.get_monitoring_nodes()
 
 
@@ -75,15 +81,19 @@ def test_insert_node_db(db):
     db.insert_node(node)
     nodes = db.get_nodes()
     assert len(nodes) == 1
-    assert nodes[0].node_id =="test"
+    assert nodes[0].node_id == "test"
     assert nodes[0].raw_data == {"name": "test"}
     assert nodes[0].last_heard == 10
+
 
 def test_insert_multiple_nodes(db):
     nodes = []
     for i in range(10):
         node = NodeDetails(
-            node_id=f"test{i}", node_name=f"test{i}", raw_data={"name": f"test{i}"}, last_heard=0
+            node_id=f"test{i}",
+            node_name=f"test{i}",
+            raw_data={"name": f"test{i}"},
+            last_heard=0,
         )
         nodes.append(node)
     db.insert_nodes(nodes)
@@ -91,3 +101,17 @@ def test_insert_multiple_nodes(db):
     response = db.get_nodes()
     assert len(response) == 10
     assert response == nodes
+
+
+def test_select_node_by_id(db):
+    node = NodeDetails(
+        node_id=f"testasdfasdfasdf",
+        node_name=f"test",
+        raw_data={"name": f"test"},
+        last_heard=0,
+    )
+    db.insert_node(node)
+    resp = db.get_node_by_id("test")
+    assert resp is not None
+    resp = db.get_node_by_id("fail")
+    assert resp is None

@@ -5,7 +5,7 @@ from datetime import timedelta
 import pytest
 
 from meshcommandhandler import MeshCommandHandler
-from meshcommandhandler.models import TelemetryType
+from meshcommandhandler.models import TelemetryType, NodeDetails
 
 
 @pytest.fixture
@@ -118,30 +118,62 @@ def test_monitoring(handler: MeshCommandHandler) -> None:
     resp = handler.handle_message("!m list", "admin", "id")
     assert resp.message == "No monitoring nodes configured"
 
+    handler.db.insert_nodes(
+        [
+            NodeDetails(
+                node_id=f"test1",
+                node_name=f"test1",
+                raw_data={"name": "test1"},
+                last_heard=0,
+            ),
+            NodeDetails(
+                node_id=f"test2",
+                node_name=f"test2",
+                raw_data={"name": "test2"},
+                last_heard=0,
+            ),
+            NodeDetails(
+                node_id=f"test3",
+                node_name=f"test3",
+                raw_data={"name": "test3"},
+                last_heard=0,
+            ),
+        ]
+    )
+
     # ADD
     resp = handler.handle_message("!m add", "admin", "id")
-    assert resp.message == "Must include node ID with command"
+    assert resp.message == "Must include one node ID with command"
     resp = handler.handle_message("!m add test1", "admin", "id")
     assert resp.message == "Now monitoring: test1"
+    # only accept one node id
     resp = handler.handle_message("!m add test2 test3", "admin", "id")
-    assert handler.db.get_monitoring_nodes() == ["test1", "test2", "test3"]
-    assert "test1" in resp.message
-    assert "test2" in resp.message
-    assert "test3" in resp.message
+    assert handler.db.get_monitoring_nodes() == ["test1", "test2"]
+    assert resp.message == 'Now monitoring: test2'
+    resp = handler.handle_message("!m add notfound", "admin", "id")
+    assert resp.message == "Node not found in local DB: notfound"
 
     # REMOVE
     resp = handler.handle_message("!m rm", "admin", "id")
-    assert resp.message == "Must include node ID with command"
+    assert resp.message == "Must include one node ID with command"
     resp = handler.handle_message("!m rm test1", "admin", "id")
     assert resp.message == "No longer monitoring: test1"
     resp = handler.handle_message("!m rm notfound", "admin", "id")
-    assert resp.message == "No longer monitoring: notfound"
+    assert resp.message == "Node not found in local DB: notfound"
     resp = handler.handle_message("!m list", "admin", "id")
-    assert handler.db.get_monitoring_nodes() == ["test2", "test3"]
+    assert handler.db.get_monitoring_nodes() == ["test2"]
 
 
 def test_handle_telemetry(handler: MeshCommandHandler) -> None:
-    handler.db.insert_monitoring_node("test")
+    handler.db.insert_node(
+        NodeDetails(
+            node_id='test',
+            node_name='test',
+            raw_data={},
+            last_heard=0
+        )
+    )
+    handler.db.set_monitoring_node("test", True)
     # not monitoring, ignore
     resp = handler.handle_telemetry("test2", TelemetryType.TEMP, 70.0)
     assert not resp

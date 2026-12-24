@@ -29,10 +29,10 @@ async def main():
         nodes = []
         for contact in contacts:
             n = NodeDetails(
-                node_id=contact['public_key'],
-                node_name=contact.get('adv_name'),
+                node_id=contact["public_key"],
+                node_name=contact.get("adv_name"),
                 raw_data=contact,
-                last_heard=contact['last_advert']
+                last_heard=contact["last_advert"],
             )
             nodes.append(n)
         return nodes
@@ -54,19 +54,21 @@ async def main():
                 await mc.commands.send_msg(dest, response.message)
 
     async def handle_advert(event: Event) -> None:
-        advert_key = event.payload.get('public_key')
+        advert_key = event.payload.get("public_key")
         node_details = mc.get_contact_by_key_prefix(advert_key)
         if node_details:
-            logger.info(f'Received advertisement from node {node_details.get('adv_name')}')
+            logger.info(
+                f"Received advertisement from node {node_details.get('adv_name')}"
+            )
             handler.db.insert_nodes(contact_adapter([node_details]))
 
     mc = await MeshCore.create_tcp(NODE_IP, NODE_PORT)
     mc.auto_update_contacts = True
-    
+
     await mc.start_auto_message_fetching()
     await mc.ensure_contacts()
     handler.db.insert_nodes(contact_adapter(mc.contacts.values()))
-    
+
     for node in ADMIN_NODES:
         dest = mc.get_contact_by_key_prefix(node)
         if dest:
@@ -74,7 +76,9 @@ async def main():
                 node_id=dest.get("public_key"), node_name=dest.get("adv_name")
             )
 
-    private_subscription = mc.subscribe(EventType.CONTACT_MSG_RECV, handle_direct_message)
+    private_subscription = mc.subscribe(
+        EventType.CONTACT_MSG_RECV, handle_direct_message
+    )
     advert_subscription = mc.subscribe(EventType.ADVERTISEMENT, handle_advert)
 
     try:
@@ -83,7 +87,7 @@ async def main():
     except KeyboardInterrupt:
         pass
     except Exception:
-        logger.exception('Encountered critical error')
+        logger.exception("Encountered critical error")
     finally:
         handler.db.close()
         mc.stop()

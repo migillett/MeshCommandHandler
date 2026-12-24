@@ -171,20 +171,25 @@ class MeshCommandHandler:
 
         elif len(msg[2:]) == 0:
             return UserResponse(
-                message="Must include node ID with command", user_id=user_id
+                message="Must include one node ID with command", user_id=user_id
+            )
+        
+        node_details = self.db.get_node_by_id(msg[2])
+        if node_details is None:
+            return UserResponse(
+                message=f"Node not found in local DB: {msg[2]}", user_id=user_id
             )
 
         elif msg[1] == "add":
-            for n in msg[2:]:
-                self.db.insert_monitoring_node(n)
+            self.db.set_monitoring_node(node_details.node_id, True)
             monitoring = self.db.get_monitoring_nodes()
             return UserResponse(
-                message=f"Now monitoring: {'\n'.join(monitoring)}",
+                message=f"Now monitoring: {node_details.node_name}",
                 user_id=user_id,
             )
 
         elif msg[1] == "rm":
-            self.db.remove_monitoring_node(msg[2])
+            self.db.set_monitoring_node(node_details.node_id, False)
             return UserResponse(
                 message=f"No longer monitoring: {msg[2]}", user_id=user_id
             )
