@@ -79,11 +79,8 @@ async def main():
     handler.db.insert_nodes(contact_adapter(mc.contacts.values()))
 
     for node in ADMIN_NODES:
-        dest = mc.get_contact_by_key_prefix(node)
-        if dest:
-            handler.db.set_admin_node(
-                node_id=dest.get("public_key")
-            )
+        if not handler.db.set_admin_node(node):
+            logger.error(f'Unable to set admin node: {node}')
 
     private_subscription = mc.subscribe(EventType.CONTACT_MSG_RECV, handle_messages)
     public_subscription = mc.subscribe(EventType.CHANNEL_MSG_RECV, handle_messages)
