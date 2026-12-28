@@ -57,7 +57,10 @@ async def main():
                 listen_only=channel != "PRIVATE",
             )
             if response is not None:
-                await mc.commands.send_msg(dest, response.message)
+                sent = await mc.commands.send_msg(dest, response.message)
+                if sent.type == EventType.ERROR:
+                    logger.error(f'Unable to send message: {sent.payload}')
+                    # TODO: add ability to queue alert messages to admins
 
     async def handle_advert(event: Event) -> None:
         advert_key = event.payload.get("public_key")
