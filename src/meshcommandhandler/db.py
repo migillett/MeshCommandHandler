@@ -146,7 +146,6 @@ class CommandDatabase:
 
     def insert_nodes(self, nodes: list[NodeDetails]) -> None:
         """Batch upsert a list of nodes into the DB in one query."""
-        n = [x.model_dump(mode="json") for x in nodes]
         self.conn.executemany(
             """
             INSERT INTO node_db (node_id, node_name, raw_data, last_heard)
@@ -156,7 +155,7 @@ class CommandDatabase:
                 raw_data  = COALESCE(excluded.raw_data, node_db.raw_data),
                 last_heard = MAX(excluded.last_heard, node_db.last_heard)
             """,
-            n,
+            [x.model_dump(mode="json") for x in nodes],
         )
         self.conn.commit()
         logger.debug(f"Upserted {len(nodes)} nodes into node_db table.")
