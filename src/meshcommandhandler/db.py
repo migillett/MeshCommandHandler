@@ -75,15 +75,15 @@ class CommandDatabase:
         logger.info("Created DB tables")
 
     ### ADMINS ###
-    def set_admin_node(self, node_id: str) -> bool:
+    def set_admin_node(self, node_id: str, enable: bool = True) -> bool:
         cursor = self.conn.cursor()
         cursor.execute(
             """
             UPDATE node_db
-            SET is_admin = 1
-            WHERE node_id = ?
+            SET is_admin = ?
+            WHERE node_id like ?
             """,
-            (node_id,),
+            (enable, f"%{node_id}%"),
         )
         return cursor.rowcount > 0
 
