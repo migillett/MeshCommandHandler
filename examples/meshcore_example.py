@@ -89,6 +89,7 @@ async def main():
     try:
         while mc.is_connected:
             await asyncio.sleep(1)
+        logger.info('Radio disconnected. Exiting.')
     except KeyboardInterrupt:
         pass
     except Exception:
