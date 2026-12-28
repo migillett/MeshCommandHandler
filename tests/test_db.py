@@ -100,9 +100,9 @@ def test_insert_multiple_nodes(db):
 
 def test_select_node_by_id(db):
     node = NodeDetails(
-        node_id=f"testasdfasdfasdf",
-        node_name=f"test",
-        raw_data={"name": f"test"},
+        node_id="testasdfasdfasdf",
+        node_name="test",
+        raw_data={"name": "test"},
         last_heard=0,
     )
     db.insert_node(node)

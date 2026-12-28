@@ -1,11 +1,11 @@
-from unittest.mock import patch
 import operator
 from datetime import timedelta
+from unittest.mock import patch
 
 import pytest
 
 from meshcommandhandler import MeshCommandHandler
-from meshcommandhandler.models import TelemetryType, NodeDetails
+from meshcommandhandler.models import NodeDetails, TelemetryType
 
 
 @pytest.fixture
