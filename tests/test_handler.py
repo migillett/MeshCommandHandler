@@ -132,20 +132,20 @@ def test_monitoring(handler: MeshCommandHandler) -> None:
     handler.db.insert_nodes(
         [
             NodeDetails(
-                node_id=f"test1",
-                node_name=f"test1",
+                node_id="test1",
+                node_name="test1 name",
                 raw_data={"name": "test1"},
                 last_heard=0,
             ),
             NodeDetails(
-                node_id=f"test2",
-                node_name=f"test2",
+                node_id="test2",
+                node_name="test2 name",
                 raw_data={"name": "test2"},
                 last_heard=0,
             ),
             NodeDetails(
-                node_id=f"test3",
-                node_name=f"test3",
+                node_id="test3",
+                node_name="test3 name",
                 raw_data={"name": "test3"},
                 last_heard=0,
             ),
@@ -156,11 +156,11 @@ def test_monitoring(handler: MeshCommandHandler) -> None:
     resp = handler.handle_message("!m add", "admin", "id")
     assert resp.message == "Must include one node ID with command"
     resp = handler.handle_message("!m add test1", "admin", "id")
-    assert resp.message == "Now monitoring: test1"
+    assert resp.message == "Now monitoring: test1 name"
     # only accept one node id
     resp = handler.handle_message("!m add test2 test3", "admin", "id")
-    assert handler.db.get_monitoring_nodes() == ["test1", "test2"]
-    assert resp.message == "Now monitoring: test2"
+    assert handler.db.get_monitoring_nodes() == ["test1 name", "test2 name"]
+    assert resp.message == "Now monitoring: test2 name"
     resp = handler.handle_message("!m add notfound", "admin", "id")
     assert resp.message == "Node not found in local DB: notfound"
 
@@ -172,7 +172,7 @@ def test_monitoring(handler: MeshCommandHandler) -> None:
     resp = handler.handle_message("!m rm notfound", "admin", "id")
     assert resp.message == "Node not found in local DB: notfound"
     resp = handler.handle_message("!m list", "admin", "id")
-    assert handler.db.get_monitoring_nodes() == ["test2"]
+    assert handler.db.get_monitoring_nodes() == ["test2 name"]
 
 
 def test_handle_telemetry(handler: MeshCommandHandler) -> None:
