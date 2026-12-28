@@ -38,7 +38,9 @@ def test_no_command(handler: MeshCommandHandler) -> None:
     assert response is None
 
     # do not respond when listen_only is True
-    response = handler.handle_message('!h', sender_id="test", message_id="no", listen_only=True)
+    response = handler.handle_message(
+        "!h", sender_id="test", message_id="no", listen_only=True
+    )
     assert response is None
 
 
@@ -97,8 +99,10 @@ def test_commands(handler: MeshCommandHandler) -> None:
 
         resp = handler.handle_message("!cmd cmd1", "not admin", "id")
         assert resp.message == "Unauthorized"
-
-        handler.db.insert_admin_node("admin")
+        handler.db.insert_node(
+            NodeDetails(node_id="admin", node_name="admin", raw_data={}, last_heard=0)
+        )
+        handler.db.set_admin_node("admin")
         resp = handler.handle_message("!cmd cmd1", "not admin", "id")
         assert resp.message == "Unauthorized"
         resp = handler.handle_message("!cmd list", "admin", "id")
@@ -112,7 +116,10 @@ def test_monitoring(handler: MeshCommandHandler) -> None:
     resp = handler.handle_message("!m", "test", "id")
     assert resp.message == "Unauthorized"
 
-    handler.db.insert_admin_node("admin")
+    handler.db.insert_node(
+        NodeDetails(node_id="admin", node_name="admin", raw_data={}, last_heard=0)
+    )
+    handler.db.set_admin_node("admin")
 
     # HELP
     resp = handler.handle_message("!m", "admin", "id")

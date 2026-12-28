@@ -59,7 +59,7 @@ async def main():
             if response is not None:
                 sent = await mc.commands.send_msg(dest, response.message)
                 if sent.type == EventType.ERROR:
-                    logger.error(f'Unable to send message: {sent.payload}')
+                    logger.error(f"Unable to send message: {sent.payload}")
                     # TODO: add ability to queue alert messages to admins
 
     async def handle_advert(event: Event) -> None:
@@ -81,8 +81,8 @@ async def main():
     for node in ADMIN_NODES:
         dest = mc.get_contact_by_key_prefix(node)
         if dest:
-            handler.db.insert_admin_node(
-                node_id=dest.get("public_key"), node_name=dest.get("adv_name")
+            handler.db.set_admin_node(
+                node_id=dest.get("public_key")
             )
 
     private_subscription = mc.subscribe(EventType.CONTACT_MSG_RECV, handle_messages)
@@ -92,7 +92,7 @@ async def main():
     try:
         while mc.is_connected:
             await asyncio.sleep(1)
-        logger.info('Radio disconnected. Exiting.')
+        logger.info("Radio disconnected. Exiting.")
     except KeyboardInterrupt:
         pass
     except Exception:

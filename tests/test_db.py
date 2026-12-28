@@ -43,13 +43,14 @@ def test_waypoints(db):
     assert len(coords) == 10
 
 
-def test_admins(db):
-    db.insert_admin_node("test")
-    # should not raise error if we try to commit the same admin id
-    db.insert_admin_node("test")
-    assert db.is_admin("test")
-    assert not db.is_admin("not_admin")
-    assert db.get_admins() == ["test"]
+def test_set_admin(db):
+    db.insert_node(
+        NodeDetails(node_id="test", node_name="test", raw_data={}, last_heard=0)
+    )
+    assert db.set_admin_node("test")
+    node = db.get_node_by_id("test")
+    assert node.is_admin
+    assert not db.set_admin_node("not_found")
 
 
 def test_monitoring(db):

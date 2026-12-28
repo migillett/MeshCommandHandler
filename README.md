@@ -17,7 +17,7 @@ from meshcommandhandler import MeshCommandHandler
 handler = MeshCommandHandler()
 
 # optional:
-handler.db.insert_admin_node("your_node_id", "your node name")
+handler.db.set_admin_node("your_node_id")
 
 resp = handler.handle_message("test", "your_node_id")
 if resp is not None:

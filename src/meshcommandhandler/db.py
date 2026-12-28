@@ -59,16 +59,6 @@ class CommandDatabase:
         )
         # always reset admin nodes on every initialization
         self.conn.executescript(
-            """
-            DROP TABLE IF EXISTS admin_nodes;
-            CREATE TABLE
-            admin_nodes (
-                node_id PRIMARY KEY,
-                node_name TEXT DEFAULT NULL
-            );"""
-        )
-        # TODO: migrate admin_nodes to is_admin column in node_db
-        self.conn.execute(
             """ CREATE TABLE IF NOT EXISTS
             node_db (
                 node_id TEXT PRIMARY KEY,
@@ -77,35 +67,36 @@ class CommandDatabase:
                 is_monitoring BOOLEAN NOT NULL DEFAULT 0,
                 is_admin BOOLEAN NOT NULL DEFAULT 0,
                 last_heard INTEGER NOT NULL
-            );"""
+            );
+            UPDATE node_db SET is_admin = 0;
+            """
         )
         self.conn.commit()
         logger.info("Created DB tables")
 
     ### ADMINS ###
-    def insert_admin_node(self, node_id: str, node_name: str | None = None) -> None:
-        try:
-            self.conn.execute(
-                """
-                INSERT INTO admin_nodes (node_id, node_name)
-                VALUES (?, ?);
-                """,
-                (node_id, node_name),
-            )
-            self.conn.commit()
-            logger.info(f"Added admin: {node_id}")
-        except sqlite3.IntegrityError:
-            logger.info(f"Admin node already added: {node_id}")
+    def set_admin_node(self, node_id: str) -> bool:
+        cursor = self.conn.cursor()
+        cursor.execute(
+            """
+            UPDATE node_db
+            SET is_admin = 1
+            WHERE node_id = ?
+            """,
+            (node_id,),
+        )
+        return cursor.rowcount > 0
 
     def is_admin(self, node_id: str) -> bool:
         cursor = self.conn.execute(
-            "SELECT 1 FROM admin_nodes WHERE node_id = ?", (node_id,)
+            """
+            SELECT 1 FROM node_db
+            WHERE node_id = ?
+            AND is_admin = 1;
+            """,
+            (node_id,),
         )
         return cursor.fetchone() is not None
-
-    def get_admins(self) -> list[str]:
-        cursor = self.conn.execute("SELECT * FROM admin_nodes;")
-        return [str(n[0]) for n in cursor.fetchall()]
 
     ### MONITORING NODES ###
     def set_monitoring_node(

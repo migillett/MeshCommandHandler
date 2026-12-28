@@ -29,4 +29,6 @@ class NodeDetails(BaseModel):
     node_id: str
     node_name: str | None = None
     raw_data: dict | None = None
+    is_monitoring: bool = False
+    is_admin: bool = False
     last_heard: int
