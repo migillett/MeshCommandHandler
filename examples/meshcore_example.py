@@ -80,7 +80,7 @@ async def main():
 
     for node in ADMIN_NODES:
         if not handler.db.set_admin_node(node):
-            logger.error(f'Unable to set admin node: {node}')
+            logger.error(f"Unable to set admin node: {node}")
 
     private_subscription = mc.subscribe(EventType.CONTACT_MSG_RECV, handle_messages)
     public_subscription = mc.subscribe(EventType.CHANNEL_MSG_RECV, handle_messages)

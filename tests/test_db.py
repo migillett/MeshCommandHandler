@@ -54,15 +54,15 @@ def test_set_admin(db):
 
 
 def test_monitoring(db):
-    db.insert_node(
-        NodeDetails(node_id="test", node_name="test", raw_data={}, last_heard=0)
-    )
+    node = NodeDetails(node_id="test", node_name="test", raw_data={}, last_heard=0)
+    db.insert_node(node)
     db.set_monitoring_node("test", True)
     assert db.is_monitoring_node("test")
     assert not db.is_monitoring_node("not_monitoring")
-    assert "test" in db.get_monitoring_nodes()
+    node.is_monitoring = True
+    assert db.get_monitoring_nodes() == [node]
     db.set_monitoring_node("test", False)
-    assert "test" not in db.get_monitoring_nodes()
+    assert len(db.get_monitoring_nodes()) == 0
 
 
 def test_insert_node_db(db):

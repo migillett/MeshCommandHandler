@@ -120,9 +120,13 @@ class CommandDatabase:
         )
         return cursor.fetchone() is not None
 
-    def get_monitoring_nodes(self) -> list[str]:
-        cursor = self.conn.execute("SELECT node_name FROM node_db WHERE is_monitoring = 1;")
-        return [str(n[0]) for n in cursor.fetchall()]
+    def get_monitoring_nodes(self) -> list[NodeDetails]:
+        cursor = self.conn.execute("SELECT * FROM node_db WHERE is_monitoring = 1;")
+        nodes = []
+        for row in cursor.fetchall():
+            node = NodeDetails.model_validate(dict(row))
+            nodes.append(node)
+        return nodes
 
     ### NODE DB ###
     def insert_node(self, node_details: NodeDetails) -> None:

@@ -167,7 +167,9 @@ class MeshCommandHandler:
                 return UserResponse(
                     message="No monitoring nodes configured", user_id=user_id
                 )
-            return UserResponse(message="\n".join(monitoring), user_id=user_id)
+            return UserResponse(
+                message="\n".join([n.node_name for n in monitoring]), user_id=user_id
+            )
 
         elif len(msg[2:]) == 0:
             return UserResponse(
@@ -182,7 +184,6 @@ class MeshCommandHandler:
 
         elif msg[1] == "add":
             self.db.set_monitoring_node(node_details.node_id, True)
-            monitoring = self.db.get_monitoring_nodes()
             return UserResponse(
                 message=f"Now monitoring: {node_details.node_name}",
                 user_id=user_id,
