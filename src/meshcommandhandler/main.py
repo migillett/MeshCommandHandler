@@ -1,5 +1,6 @@
 import inspect
 import logging
+import re
 import subprocess
 from collections.abc import Callable
 from datetime import datetime, timedelta
@@ -44,7 +45,7 @@ class MeshCommandHandler:
             logger.info(f"Unable to load commands JSON file: {json_path}")
 
     def _prepare_message(self, message: str) -> list[str]:
-        msg = message.strip()
+        msg = re.sub(r"[^ -~]", "", message.strip())
         return [w.lower() for w in msg.split()]
 
     def _rejoin_msg(self, message_list: list[str]) -> str:
