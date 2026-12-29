@@ -138,13 +138,6 @@ class CommandDatabase:
         self.conn.commit()
         logger.info(f"Set is_monitoring for node {node_id} to {enable_monitoring}")
 
-    def is_monitoring_node(self, node_id: str) -> bool:
-        cursor = self.conn.execute(
-            "SELECT 1 FROM node_db WHERE node_id like ? AND is_monitoring = 1;",
-            (f"%{node_id}%",),
-        )
-        return cursor.fetchone() is not None
-
     def get_monitoring_nodes(self) -> list[NodeDetails]:
         cursor = self.conn.execute("SELECT * FROM node_db WHERE is_monitoring = 1;")
         nodes = []

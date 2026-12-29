@@ -62,9 +62,8 @@ def test_monitoring(db):
     node = NodeDetails(node_id="test", node_name="test", raw_data={}, last_heard=0)
     db.insert_node(node)
     db.set_monitoring_node("test", True)
-    assert db.is_monitoring_node("test")
-    assert not db.is_monitoring_node("not_monitoring")
-    node.is_monitoring = True
+    node = db.get_node_by_id('test')
+    assert node.is_monitoring
     assert db.get_monitoring_nodes() == [node]
     db.set_monitoring_node("test", False)
     assert len(db.get_monitoring_nodes()) == 0
