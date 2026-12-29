@@ -3,7 +3,7 @@ import logging
 import sqlite3
 from datetime import UTC, datetime
 
-from .models import Coordinates, NodeDetails, TelemetryType, ChannelDetails
+from .models import ChannelDetails, Coordinates, NodeDetails, TelemetryType
 
 logger = logging.getLogger(__name__)
 
