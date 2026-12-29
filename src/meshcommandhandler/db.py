@@ -184,7 +184,7 @@ class CommandDatabase:
     def insert_telemetry(
         self, node_id: str, telemetry_type: TelemetryType, telemetry_value: float
     ) -> None:
-        ts = datetime.now(timezone.utc).isoformat(timespec="microseconds")
+        ts = datetime.now(timezone.UTC).isoformat(timespec="microseconds")
         self.conn.execute(
             """
             INSERT INTO telemetry (node_id, telemetry_type, telemetry_value, ts)
