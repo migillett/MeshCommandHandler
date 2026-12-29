@@ -279,7 +279,7 @@ class MeshCommandHandler:
             logger.info(
                 f"Received {telemetry_type} update from {detail.node_name}: {telemetry_value}"
             )
-            self.db.insert_telemetry(sender_id, telemetry_type, telemetry_value)
+            self.db.insert_telemetry(detail.node_id, telemetry_type, telemetry_value)
             return True
         return False
 
