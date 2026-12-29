@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -23,13 +23,13 @@ def test_telemetry(db):
         )
     # get all values
     values = db.get_telemetry(
-        "test", TelemetryType.TEMP, datetime.now(timezone.UTC) - timedelta(minutes=5)
+        "test", TelemetryType.TEMP, datetime.now(UTC) - timedelta(minutes=5)
     )
     assert len(values) == total_values
 
     # should return no values
     no_values = db.get_telemetry(
-        "test", TelemetryType.TEMP, datetime.now(timezone.UTC) + timedelta(minutes=1)
+        "test", TelemetryType.TEMP, datetime.now(UTC) + timedelta(minutes=1)
     )
     assert len(no_values) == 0
 

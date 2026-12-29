@@ -7,7 +7,7 @@ from meshcore import EventType, MeshCore
 from meshcore.events import Event
 
 from meshcommandhandler import MeshCommandHandler
-from meshcommandhandler.models import NodeDetails
+from meshcommandhandler.models import NodeDetails, TelemetryType
 
 NODE_IP = environ.get("NODE_IP", "0.0.0.0")
 NODE_PORT = int(environ.get("NODE_PORT", "5050"))
@@ -37,30 +37,57 @@ async def main():
             nodes.append(n)
         return nodes
 
+    async def monitor_nodes() -> None:
+        monitor = handler.db.get_monitoring_nodes()
+        for n in monitor:
+            # get list of nodes to request telemetry from
+            logger.info(f'Requesting telemetry from: {n.node_name}')
+            await mc.commands.req_telemetry_sync(n.node_id)
+        
+    async def handle_telemetry(event: Event) -> None:
+        payload = event.payload
+        sender = payload.get("pubkey_prefix")
+        for value in payload.get('lpp', []):
+            try:
+                handler.handle_telemetry(
+                    sender_id=sender,
+                    telemetry_type=TelemetryType(value.get('type')),
+                    telemetry_value=value.get('value')
+                )
+            except ValueError:
+                logger.info(f'Ignoring telemetry type: {value.get('type')}')
+
     async def handle_messages(event: Event) -> None:
-        data = event.payload
-        sender = data.get("pubkey_prefix")
-        ts = data.get("sender_timestamp")
-        dest = mc.get_contact_by_key_prefix(sender)
-        hops = data.get("path_len")
+        try:
+            data = event.payload
+            text = data['text']
+            ts = data["sender_timestamp"]
+            hops = data["path_len"]
 
-        message_type = data.get("type")
-        channel = "PRIVATE" if message_type == "PRIV" else data.get("channel_idx")
+            if data['type'] == 'PRIV':
+                dest = mc.get_contact_by_key_prefix(data['pubkey_prefix'])
+                channel = 'PRIVATE'
+            else:
+                # meshcore public messages always look like: `node_name: text`
+                dest = mc.get_contact_by_name(text.split(':')[0])
+                channel = data['channel_idx']
 
-        if dest:
-            response = handler.handle_message(
-                text=data.get("text"),
-                sender_id=dest.get("public_key"),
-                message_id=ts,
-                hops=hops if hops != 255 else 0,
-                channel=channel,
-                listen_only=channel != "PRIVATE",
-            )
-            if response is not None:
-                sent = await mc.commands.send_msg(dest, response.message)
-                if sent.type == EventType.ERROR:
-                    logger.error(f"Unable to send message: {sent.payload}")
-                    # TODO: add ability to queue alert messages to admins
+            if dest:
+                response = handler.handle_message(
+                    text=text,
+                    sender_id=dest.get('public_key'),
+                    message_id=ts,
+                    hops=hops if hops != 255 else 0,
+                    channel=channel,
+                    listen_only=channel != "PRIVATE",
+                )
+                if response is not None:
+                    sent = await mc.commands.send_msg(response.user_id, response.message)
+                    if sent.type == EventType.ERROR:
+                        logger.error(f"Unable to send message: {sent.payload}")
+                        # TODO: add ability to queue alert messages to admins
+        except KeyError:
+            logger.exception('Unable to extract key from message payload')
 
     async def handle_advert(event: Event) -> None:
         advert_key = event.payload.get("public_key")
@@ -85,8 +112,10 @@ async def main():
     private_subscription = mc.subscribe(EventType.CONTACT_MSG_RECV, handle_messages)
     public_subscription = mc.subscribe(EventType.CHANNEL_MSG_RECV, handle_messages)
     advert_subscription = mc.subscribe(EventType.ADVERTISEMENT, handle_advert)
+    telemetry_subscription = mc.subscribe(EventType.TELEMETRY_RESPONSE, handle_telemetry)
 
     try:
+        await monitor_nodes()
         while mc.is_connected:
             await asyncio.sleep(1)
         logger.info("Radio disconnected. Exiting.")
@@ -100,6 +129,7 @@ async def main():
         mc.unsubscribe(private_subscription)
         mc.unsubscribe(public_subscription)
         mc.unsubscribe(advert_subscription)
+        mc.unsubscribe(telemetry_subscription)
         await mc.stop_auto_message_fetching()
         await mc.disconnect()
         exit(0)

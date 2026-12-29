@@ -1,7 +1,7 @@
 import json
 import logging
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from .models import Coordinates, NodeDetails, TelemetryType
 
@@ -62,7 +62,7 @@ class CommandDatabase:
             """ CREATE TABLE IF NOT EXISTS
             node_db (
                 node_id TEXT PRIMARY KEY,
-                node_name TEXT DEFAULT NULL,
+                node_name TEXT,
                 raw_data JSON DEFAULT NULL,
                 is_monitoring BOOLEAN NOT NULL DEFAULT 0,
                 is_admin BOOLEAN NOT NULL DEFAULT 0,
@@ -184,7 +184,7 @@ class CommandDatabase:
     def insert_telemetry(
         self, node_id: str, telemetry_type: TelemetryType, telemetry_value: float
     ) -> None:
-        ts = datetime.now(timezone.UTC).isoformat(timespec="microseconds")
+        ts = datetime.now(UTC).isoformat(timespec="microseconds")
         self.conn.execute(
             """
             INSERT INTO telemetry (node_id, telemetry_type, telemetry_value, ts)

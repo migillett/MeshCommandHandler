@@ -6,8 +6,8 @@ from pydantic import BaseModel, Field
 class TelemetryType(StrEnum):
     TEMP = "temperature"
     HUM = "humidity"
-    POS = "position"
-    BAT = "battery"
+    GPS = "gps"
+    VOLT = "voltage"
 
 
 class UserResponse(BaseModel):
@@ -27,7 +27,7 @@ class Coordinates(BaseModel):
 
 class NodeDetails(BaseModel):
     node_id: str
-    node_name: str | None = None
+    node_name: str
     raw_data: dict | None = None
     is_monitoring: bool = False
     is_admin: bool = False
