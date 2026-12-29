@@ -25,6 +25,12 @@ class Coordinates(BaseModel):
         return f"{round(self.latitude, 6)},{round(self.longitude, 6)}"
 
 
+class ChannelDetails(BaseModel):
+    id: str
+    name: str
+    secret: str | None = None
+
+
 class NodeDetails(BaseModel):
     node_id: str
     node_name: str

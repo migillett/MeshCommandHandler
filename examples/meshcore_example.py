@@ -7,7 +7,7 @@ from meshcore import EventType, MeshCore
 from meshcore.events import Event
 
 from meshcommandhandler import MeshCommandHandler
-from meshcommandhandler.models import NodeDetails, TelemetryType
+from meshcommandhandler.models import ChannelDetails, NodeDetails, TelemetryType
 
 NODE_IP = environ.get("NODE_IP", "0.0.0.0")
 NODE_PORT = int(environ.get("NODE_PORT", "5050"))
@@ -36,6 +36,19 @@ async def main():
             )
             nodes.append(n)
         return nodes
+
+    async def load_channels() -> None:
+        channels = []
+        for i in range(20):
+            c = await mc.commands.get_channel(i)
+            if c.payload['channel_name'] != "":
+                details = ChannelDetails(
+                    id=str(c.payload['channel_idx']),
+                    name=c.payload['channel_name'],
+                    secret=str(c.payload['channel_secret'])
+                )
+                channels.append(details)
+        handler.db.insert_channels(channels)
 
     async def monitor_nodes() -> None:
         monitor = handler.db.get_monitoring_nodes()
@@ -103,6 +116,7 @@ async def main():
 
     await mc.start_auto_message_fetching()
     await mc.ensure_contacts()
+    await load_channels()
     handler.db.insert_nodes(contact_adapter(mc.contacts.values()))
 
     for node in ADMIN_NODES:

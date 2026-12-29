@@ -3,7 +3,7 @@ import logging
 import sqlite3
 from datetime import UTC, datetime
 
-from .models import Coordinates, NodeDetails, TelemetryType
+from .models import Coordinates, NodeDetails, TelemetryType, ChannelDetails
 
 logger = logging.getLogger(__name__)
 
@@ -71,8 +71,33 @@ class CommandDatabase:
             UPDATE node_db SET is_admin = 0;
             """
         )
+        self.conn.execute(
+            """CREATE TABLE IF NOT EXISTS
+            channels (
+                id TEXT PRIMARY KEY,
+                name TEXT NOT NULL,
+                secret TEXT DEFAULT NULL
+            );"""
+        )
         self.conn.commit()
         logger.info("Created DB tables")
+
+    ### CHANNELS ###
+    def insert_channels(self, channels: list[ChannelDetails]) -> None:
+        """Batch upsert a list of channels into the DB in one query."""
+        self.conn.executemany(
+            """
+            INSERT INTO channels (id, name, secret)
+            VALUES (:id, :name, :secret)
+            ON CONFLICT(id) DO UPDATE SET
+                id = COALESCE(excluded.id, channels.id),
+                name = COALESCE(excluded.name, channels.name),
+                secret = COALESCE(NULL, excluded.secret, channels.secret);
+            """,
+            [x.model_dump(mode="json") for x in channels],
+        )
+        self.conn.commit()
+        logger.info(f"Upserted {len(channels)} channels into db.")
 
     ### ADMINS ###
     def set_admin_node(self, node_id: str, enable: bool = True) -> bool:

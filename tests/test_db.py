@@ -3,7 +3,12 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from meshcommandhandler.db import CommandDatabase
-from meshcommandhandler.models import Coordinates, NodeDetails, TelemetryType
+from meshcommandhandler.models import (
+    ChannelDetails,
+    Coordinates,
+    NodeDetails,
+    TelemetryType,
+)
 
 
 @pytest.fixture
@@ -110,3 +115,18 @@ def test_select_node_by_id(db):
     assert resp is not None
     resp = db.get_node_by_id("fail")
     assert resp is None
+
+
+def test_insert_channels(db):
+    channel1 = ChannelDetails(
+        id="0",
+        name="test",
+    )
+    channel2 = ChannelDetails(
+        id="2",
+        name="test2",
+    )
+    db.insert_channels([channel1, channel2])
+    # shouldn't throw errors when upserting
+    channel1.name = "test3"
+    db.insert_channels([channel1])
