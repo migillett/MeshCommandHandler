@@ -14,6 +14,7 @@ NODE_PORT = int(environ.get("NODE_PORT", "5050"))
 ADMIN_NODES = environ.get("ADMIN_NODES", "").split()
 DB_PATH = environ.get("DB_PATH", ":memory:")
 COMMANDS_JSON = environ.get("COMMANDS_JSON")
+TELEMETRY_PULL_HOURS = int(environ.get("TELEMETRY_PULL_HOURS", "10"))
 
 
 logging.basicConfig(
@@ -133,9 +134,9 @@ async def main():
     )
 
     try:
-        await monitor_nodes()
         while mc.is_connected:
-            await asyncio.sleep(1)
+            await monitor_nodes()
+            await asyncio.sleep(3600*TELEMETRY_PULL_HOURS)
         logger.info("Radio disconnected. Exiting.")
     except KeyboardInterrupt:
         pass
