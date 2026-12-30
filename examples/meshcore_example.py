@@ -115,6 +115,7 @@ async def main():
             handler.db.insert_nodes(contact_adapter([node_details]))
 
     mc = await MeshCore.create_tcp(NODE_IP, NODE_PORT)
+    logger.info(f"Connected to radio: {NODE_IP}")
     mc.auto_update_contacts = True
 
     await mc.start_auto_message_fetching()
@@ -136,7 +137,7 @@ async def main():
     try:
         while mc.is_connected:
             await monitor_nodes()
-            await asyncio.sleep(3600*TELEMETRY_PULL_HOURS)
+            await asyncio.sleep(3600 * TELEMETRY_PULL_HOURS)
         logger.info("Radio disconnected. Exiting.")
     except KeyboardInterrupt:
         pass

@@ -1,5 +1,6 @@
 import inspect
 import logging
+import operator
 import re
 import subprocess
 from collections.abc import Callable
@@ -11,7 +12,13 @@ from statistics import mean
 from meshcommandhandler import __version__
 
 from .db import CommandDatabase
-from .models import Coordinates, TelemetryType, UserResponse
+from .models import (
+    Coordinates,
+    TelemetryType,
+    UserResponse,
+    NodeDetails,
+    TelemetryCheckStatus,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -68,6 +75,32 @@ class MeshCommandHandler:
             logger.error(f"Failed to run command: {result.communicate()}")
             return False
         return True
+
+    def _node_telemetry_check(self, node: NodeDetails) -> str:
+        message = f"{node.node_name}:"
+        lookback = timedelta(hours=24)
+
+        volt = self.telemetry_check(
+            node_id=node.node_id,
+            telemetry_type=TelemetryType.VOLT,
+            cutoff_value=3.5,
+            operator_compare=operator.lt,
+            lookback_time=lookback,
+        )
+        if volt != TelemetryCheckStatus.NOT_ENOUGH_DATA:
+            message += f"\n  Battery: {'❌' if volt == TelemetryCheckStatus.BAD else '✔️'}"
+
+        hum = self.telemetry_check(
+            node_id=node.node_id,
+            telemetry_type=TelemetryType.HUM,
+            cutoff_value=50.0,
+            operator_compare=operator.gt,
+            lookback_time=lookback,
+        )
+        if hum != TelemetryCheckStatus.NOT_ENOUGH_DATA:
+            message += f"\n  Humidity: {'❌' if hum == TelemetryCheckStatus.BAD else '✔️'}"
+
+        return message
 
     def _cmd_waypoints(self, msg: list[str], user_id: str) -> UserResponse:
         """1 - !w: Get/Set waypoints
@@ -150,31 +183,41 @@ class MeshCommandHandler:
         Must be an admin to Read / Write updates.
 
         cmds:
-        - `!m list` tell what nodes we're monitoring
+        - `!m check` tell what nodes we're monitoring
         - `!m add {node_id}` add a node to monitor
         - `!m rm {node_id}` remove a monitoring node
+        - `!m check` Iterates over monitoring nodes and generates health report
         """
 
         if not self.db.is_admin(node_id=user_id):
             logger.warning(f"Unauthorized user: {user_id}")
             return UserResponse(message="Unauthorized", user_id=user_id)
 
-        elif len(msg) < 2:
-            return UserResponse(message="add, rm, list", user_id=user_id)
+        elif len(msg) < 2 or msg[1] not in ["list", "add", "rm", "check"]:
+            return UserResponse(
+                message="Commands:\nadd, rm, list, check", user_id=user_id
+            )
 
-        elif msg[1] == "list":
+        elif msg[1] in ["list", "check"]:
             monitoring = self.db.get_monitoring_nodes()
             if len(monitoring) == 0:
                 return UserResponse(
                     message="No monitoring nodes configured", user_id=user_id
                 )
+            elif msg[1] == "list":
+                return UserResponse(
+                    message="\n".join([n.node_name for n in monitoring]),
+                    user_id=user_id,
+                )
             return UserResponse(
-                message="\n".join([n.node_name for n in monitoring]), user_id=user_id
+                user_id=user_id,
+                message="\n".join([self._node_telemetry_check(m) for m in monitoring]),
             )
 
         elif len(msg[2:]) == 0:
             return UserResponse(
-                message="Must include one node ID with command", user_id=user_id
+                message=f"Must include one node ID with {msg[1]} command",
+                user_id=user_id,
             )
 
         node_details = self.db.get_node_by_id(msg[2])
@@ -244,7 +287,7 @@ class MeshCommandHandler:
         cutoff_value: float,
         operator_compare: Callable[[float, float], bool],
         lookback_time: timedelta,
-    ) -> bool:
+    ) -> TelemetryCheckStatus:
         """Function that loads up node telemetry data within time range,
         averages it, and compares that value to a threshold.
 
@@ -260,16 +303,16 @@ class MeshCommandHandler:
             cutoff_ts=datetime.now() - lookback_time,
         )
         if len(tel) == 0:
-            logger.warning(f"No {telemetry_type} for node {node_id}")
-            return False
+            logger.warning(f"No {telemetry_type} data for node {node_id}")
+            return TelemetryCheckStatus.NOT_ENOUGH_DATA
 
         avg = mean(tel)
         if operator_compare(avg, cutoff_value):
             logger.warning(
                 f"Telemetry type {telemetry_type} average {avg} is outside of cutoff value {cutoff_value}"
             )
-            return True
-        return False
+            return TelemetryCheckStatus.BAD
+        return TelemetryCheckStatus.GOOD
 
     def handle_telemetry(
         self, sender_id: str, telemetry_type: TelemetryType, telemetry_value

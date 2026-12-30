@@ -1,6 +1,12 @@
-from enum import StrEnum
+from enum import StrEnum, Enum, auto
 
 from pydantic import BaseModel, Field
+
+
+class TelemetryCheckStatus(Enum):
+    GOOD = auto()
+    BAD = auto()
+    NOT_ENOUGH_DATA = auto()
 
 
 class TelemetryType(StrEnum):

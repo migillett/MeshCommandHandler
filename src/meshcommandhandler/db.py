@@ -16,6 +16,7 @@ class CommandDatabase:
         self.conn = sqlite3.connect(filename, detect_types=sqlite3.PARSE_DECLTYPES)
         self.conn.row_factory = sqlite3.Row
         self.create_tables()
+        logger.info(f"Initialized db at path: {filename}")
 
     def create_tables(self) -> None:
         self.conn.execute(
@@ -80,7 +81,6 @@ class CommandDatabase:
             );"""
         )
         self.conn.commit()
-        logger.info("Created DB tables")
 
     ### CHANNELS ###
     def insert_channels(self, channels: list[ChannelDetails]) -> None:

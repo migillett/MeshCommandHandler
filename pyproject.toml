@@ -1,6 +1,6 @@
 [project]
 name = "MeshCommandHandler"
-version = "0.8.1"
+version = "0.9.0"
 description = "A package to handle commands via text messages"
 readme = "README.md"
 authors = [

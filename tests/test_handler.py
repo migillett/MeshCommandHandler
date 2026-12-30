@@ -5,7 +5,7 @@ from unittest.mock import patch
 import pytest
 
 from meshcommandhandler import MeshCommandHandler
-from meshcommandhandler.models import NodeDetails, TelemetryType
+from meshcommandhandler.models import NodeDetails, TelemetryType, TelemetryCheckStatus
 
 
 @pytest.fixture
@@ -123,7 +123,7 @@ def test_monitoring(handler: MeshCommandHandler) -> None:
 
     # HELP
     resp = handler.handle_message("!m", "admin", "id")
-    assert resp.message == "add, rm, list"
+    assert resp.message == "Commands:\nadd, rm, list, check"
 
     # LIST
     resp = handler.handle_message("!m list", "admin", "id")
@@ -158,7 +158,7 @@ def test_monitoring(handler: MeshCommandHandler) -> None:
 
     # ADD
     resp = handler.handle_message("!m add", "admin", "id")
-    assert resp.message == "Must include one node ID with command"
+    assert resp.message == "Must include one node ID with add command"
     resp = handler.handle_message("!m add test1", "admin", "id")
     assert resp.message == "Now monitoring: test1 name"
     # only accept one node id
@@ -173,7 +173,7 @@ def test_monitoring(handler: MeshCommandHandler) -> None:
 
     # REMOVE
     resp = handler.handle_message("!m rm", "admin", "id")
-    assert resp.message == "Must include one node ID with command"
+    assert resp.message == "Must include one node ID with rm command"
     resp = handler.handle_message("!m rm test1", "admin", "id")
     assert resp.message == "No longer monitoring: test1"
     resp = handler.handle_message("!m rm notfound", "admin", "id")
@@ -181,6 +181,10 @@ def test_monitoring(handler: MeshCommandHandler) -> None:
     resp = handler.handle_message("!m list", "admin", "id")
     test2.is_monitoring = True
     assert handler.db.get_monitoring_nodes() == [test2]
+
+    # CHECK
+    resp = handler.handle_message("!m check", "admin", "id")
+    print(resp)
 
 
 def test_handle_telemetry(handler: MeshCommandHandler) -> None:
@@ -198,7 +202,7 @@ def test_handle_telemetry(handler: MeshCommandHandler) -> None:
         assert resp
 
     # average of values less than cutoff of 80 should throw error
-    # mean([70, ...]) < 80 = True
+    # mean([70, ...]) < 80 = BAD
     resp = handler.telemetry_check(
         node_id="test",
         telemetry_type=TelemetryType.TEMP,
@@ -206,10 +210,10 @@ def test_handle_telemetry(handler: MeshCommandHandler) -> None:
         operator_compare=operator.lt,
         lookback_time=timedelta(),
     )
-    assert resp
+    assert resp == TelemetryCheckStatus.BAD
 
     # average of values greater than cutoff of 80 should NOT throw
-    # mean([70, ...]) !> 80 = False
+    # mean([70, ...]) !> 80 = GOOD
     resp = handler.telemetry_check(
         node_id="test",
         telemetry_type=TelemetryType.TEMP,
@@ -217,9 +221,8 @@ def test_handle_telemetry(handler: MeshCommandHandler) -> None:
         operator_compare=operator.gt,
         lookback_time=timedelta(),
     )
-    assert not resp
+    assert resp == TelemetryCheckStatus.GOOD
 
-    # should throw false if no data
     resp = handler.telemetry_check(
         node_id="test",
         telemetry_type=TelemetryType.TEMP,
@@ -227,4 +230,4 @@ def test_handle_telemetry(handler: MeshCommandHandler) -> None:
         operator_compare=operator.gt,
         lookback_time=timedelta(days=-1),
     )
-    assert not resp
+    assert resp == TelemetryCheckStatus.NOT_ENOUGH_DATA
