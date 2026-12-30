@@ -70,6 +70,9 @@ async def main():
                 )
             except ValueError:
                 logger.info(f"Ignoring telemetry type: {value.get('type')}")
+        node_details = mc.get_contact_by_key_prefix(sender)
+        if node_details:
+            handler.db.insert_nodes(contact_adapter([node_details]))
 
     async def handle_messages(event: Event) -> None:
         try:
@@ -109,9 +112,6 @@ async def main():
         advert_key = event.payload.get("public_key")
         node_details = mc.get_contact_by_key_prefix(advert_key)
         if node_details:
-            logger.info(
-                f"Received advertisement from node {node_details.get('adv_name')}"
-            )
             handler.db.insert_nodes(contact_adapter([node_details]))
 
     mc = await MeshCore.create_tcp(NODE_IP, NODE_PORT)

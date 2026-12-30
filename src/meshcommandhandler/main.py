@@ -88,7 +88,9 @@ class MeshCommandHandler:
             lookback_time=lookback,
         )
         if volt != TelemetryCheckStatus.NOT_ENOUGH_DATA:
-            message += f"\n  Battery: {'❌' if volt == TelemetryCheckStatus.BAD else '✔️'}"
+            message += (
+                f"\n  Battery: {'❌' if volt == TelemetryCheckStatus.BAD else '✔️'}"
+            )
 
         hum = self.telemetry_check(
             node_id=node.node_id,
@@ -98,7 +100,9 @@ class MeshCommandHandler:
             lookback_time=lookback,
         )
         if hum != TelemetryCheckStatus.NOT_ENOUGH_DATA:
-            message += f"\n  Humidity: {'❌' if hum == TelemetryCheckStatus.BAD else '✔️'}"
+            message += (
+                f"\n  Humidity: {'❌' if hum == TelemetryCheckStatus.BAD else '✔️'}"
+            )
 
         return message
 
