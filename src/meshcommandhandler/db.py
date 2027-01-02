@@ -202,13 +202,21 @@ class CommandDatabase:
     def insert_telemetry(
         self, node_id: str, telemetry_type: TelemetryType, telemetry_value: float
     ) -> None:
-        ts = datetime.now(UTC).isoformat(timespec="microseconds")
+        now = datetime.now(UTC)
         self.conn.execute(
             """
             INSERT INTO telemetry (node_id, telemetry_type, telemetry_value, ts)
             VALUES (?, ?, ?, ?);
             """,
-            (node_id, telemetry_type.value, telemetry_value, ts),
+            (node_id, telemetry_type.value, telemetry_value, now.isoformat(timespec="microseconds")),
+        )
+        self.conn.execute(
+            """
+            UPDATE node_db
+            SET last_heard = ?
+            WHERE node_id = ?;
+            """,
+            (int(now.timestamp()), node_id),
         )
         self.conn.commit()
 

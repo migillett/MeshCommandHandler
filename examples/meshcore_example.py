@@ -70,9 +70,6 @@ async def main():
                 )
             except ValueError:
                 logger.info(f"Ignoring telemetry type: {value.get('type')}")
-        node_details = mc.get_contact_by_key_prefix(sender)
-        if node_details:
-            handler.db.insert_nodes(contact_adapter([node_details]))
 
     async def handle_messages(event: Event) -> None:
         try:
