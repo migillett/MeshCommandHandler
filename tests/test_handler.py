@@ -1,5 +1,5 @@
 import operator
-from datetime import timedelta
+from datetime import timedelta, datetime
 from unittest.mock import patch
 
 import pytest
@@ -143,7 +143,7 @@ def test_monitoring(handler: MeshCommandHandler) -> None:
         raw_data={"name": "test2"},
         is_admin=False,
         is_monitoring=False,
-        last_heard=0,
+        last_heard=int((datetime.now() - timedelta(hours=30)).timestamp()),
     )
     test3 = NodeDetails(
         node_id="test3",
@@ -184,7 +184,11 @@ def test_monitoring(handler: MeshCommandHandler) -> None:
 
     # CHECK
     resp = handler.handle_message("!m check", "admin", "id")
-    print(resp)
+    assert resp.message == "test2 name:\n ⚠️ Offline 30.0 hours"
+    test2.last_heard = int(datetime.now().timestamp())
+    handler.db.insert_node(test2)
+    resp = handler.handle_message("!m check", "admin", "id")
+    assert resp.message == "test2 name:\n ✔️ Heard recently"
 
 
 def test_handle_telemetry(handler: MeshCommandHandler) -> None:
