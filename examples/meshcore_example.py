@@ -29,11 +29,12 @@ async def main():
     def contact_adapter(contacts: list[dict]) -> list[NodeDetails]:
         nodes = []
         for contact in contacts:
+            print(contact)
             n = NodeDetails(
                 node_id=contact["public_key"],
                 node_name=contact.get("adv_name"),
                 raw_data=contact,
-                last_heard=contact["last_advert"],
+                last_heard=contact["lastmod"],
             )
             nodes.append(n)
         return nodes
