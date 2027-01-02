@@ -85,8 +85,6 @@ class MeshCommandHandler:
             offline_time = round(diff.total_seconds() / 3600, 1)
             message += f"\n ⚠️ Offline {offline_time} hours"
             return message
-        else:
-            message += "\n ✔️ Heard recently"
 
         volt = self.telemetry_check(
             node_id=node.node_id,
